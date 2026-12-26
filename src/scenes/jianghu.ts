@@ -28,96 +28,575 @@ import {
   crowd,
   scroll,
   windLines,
+  steam,
+  embers,
+  mistBand,
 } from '../art/common';
 import { guoJing, horseAndRider, huangRong, yangKang, farBirds } from '../art/figures';
 
 // ---------------------------------------------------------------------------
 // P1: entering Jianghu — the sky closes in
 // ---------------------------------------------------------------------------
+function hangingLantern(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, t: number, seed: number, color = '#d24d31'): void {
+  const sway = Math.sin(t * 1.5 + seed) * 0.07;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(sway);
+  ctx.scale(s, s);
+  // cord
+  ctx.strokeStyle = '#1a120c';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(0, -28);
+  ctx.lineTo(0, 0);
+  ctx.stroke();
+  glow(ctx, 0, 30, 98, '#ffb35b', 0.48);
+  // body
+  const g = ctx.createLinearGradient(-22, 0, 22, 0);
+  g.addColorStop(0, '#f6c06a');
+  g.addColorStop(0.5, color);
+  g.addColorStop(1, '#7d2618');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(0, 30, 21, 29, 0, 0, TAU);
+  ctx.fill();
+  // ribs
+  ctx.strokeStyle = 'rgba(70,24,14,0.42)';
+  ctx.lineWidth = 1.8;
+  for (const k of [-0.55, 0.55]) {
+    ctx.beginPath();
+    ctx.ellipse(0, 30, 21 * Math.abs(k) + 2, 29, 0, 0, TAU);
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(255,232,180,0.75)';
+  ctx.beginPath();
+  ctx.ellipse(-5, 26, 7, 14, 0.12, 0, TAU);
+  ctx.fill();
+  // caps
+  ctx.fillStyle = '#5c2015';
+  ctx.beginPath();
+  ctx.roundRect(-12, 0, 24, 7, 3);
+  ctx.roundRect(-11, 54, 22, 7, 3);
+  ctx.fill();
+  ctx.fillStyle = C.goldBright;
+  ctx.fillRect(-12, 1, 24, 2);
+  // tassel
+  ctx.strokeStyle = '#b43d2d';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, 61);
+  ctx.quadraticCurveTo(sway * 30, 74, sway * 60, 92);
+  ctx.moveTo(3, 61);
+  ctx.quadraticCurveTo(4 + sway * 30, 74, 6 + sway * 60, 88);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function latticeWindow(
+  ctx: CanvasRenderingContext2D,
+  wx: number,
+  wy: number,
+  ww: number,
+  wh: number,
+  t: number,
+  seed: number,
+  glowAmt = 0.24,
+): void {
+  glow(ctx, wx + ww / 2, wy + wh / 2, ww * 0.86, '#ffb45a', glowAmt);
+  // warm interior
+  ctx.fillStyle = linear(ctx, wx, wy, wx, wy + wh, [
+    [0, '#f6c26e'],
+    [0.55, '#d98f45'],
+    [1, '#7d3d1d'],
+  ]);
+  ctx.fillRect(wx, wy, ww, wh);
+  // silhouettes inside (jars / hanging things)
+  ctx.fillStyle = 'rgba(42,20,10,0.55)';
+  const n = 2 + (seed % 2);
+  for (let k = 0; k < n; k++) {
+    const sx = wx + ww * (0.2 + k * 0.3) + ((seed * 7 + k * 3) % 5) * 3;
+    const sh = wh * (0.22 + ((seed + k * 5) % 4) * 0.05);
+    ctx.beginPath();
+    ctx.ellipse(sx, wy + wh - sh * 0.5, ww * 0.055, sh * 0.5, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillRect(sx - ww * 0.02, wy + wh - sh * 1.1, ww * 0.04, sh * 0.5);
+  }
+  // dark wooden frame + lattice: outer frame, inner grid, center diamond
+  ctx.strokeStyle = '#1a0f0a';
+  ctx.lineWidth = Math.max(6, ww * 0.035);
+  ctx.strokeRect(wx, wy, ww, wh);
+  ctx.strokeStyle = 'rgba(236,182,100,0.72)';
+  ctx.lineWidth = Math.max(2.4, ww * 0.013);
+  ctx.strokeRect(wx + ww * 0.045, wy + wh * 0.05, ww * 0.91, wh * 0.9);
+  ctx.beginPath();
+  // cross mullions
+  ctx.moveTo(wx + ww / 2, wy);
+  ctx.lineTo(wx + ww / 2, wy + wh);
+  ctx.moveTo(wx, wy + wh / 2);
+  ctx.lineTo(wx + ww, wy + wh / 2);
+  // inner diamond
+  const cx = wx + ww / 2;
+  const cy = wy + wh / 2;
+  const rx = ww * 0.27;
+  const ry = wh * 0.3;
+  ctx.moveTo(cx, cy - ry);
+  ctx.lineTo(cx + rx, cy);
+  ctx.lineTo(cx, cy + ry);
+  ctx.lineTo(cx - rx, cy);
+  ctx.closePath();
+  // corner diagonals
+  for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as Array<[number, number]>) {
+    ctx.moveTo(cx + dx * ww * 0.095, cy + dy * wh * 0.1);
+    ctx.lineTo(cx + dx * ww * 0.455, cy + dy * wh * 0.45);
+  }
+  ctx.stroke();
+  // gentle flicker of warm light
+  const fl = 0.06 + 0.04 * Math.sin(t * 2.2 + seed * 1.7);
+  ctx.fillStyle = `rgba(255,214,140,${fl})`;
+  ctx.fillRect(wx + 4, wy + 4, ww - 8, wh - 8);
+}
+
+function facadeSide(ctx: CanvasRenderingContext2D, t: number, side: 'left' | 'right', close: number): void {
+  const sideW = close * 700;
+  if (sideW <= 0.5) return;
+  const width = 760;
+  ctx.save();
+  if (side === 'left') {
+    ctx.beginPath();
+    ctx.rect(0, 0, sideW, 1080);
+  } else {
+    ctx.beginPath();
+    ctx.rect(1920 - sideW, 0, sideW, 1080);
+  }
+  ctx.clip();
+  const ox = side === 'left' ? 0 : 1160; // facade local origin in canvas space
+  // base wall tone: aged plaster & timber
+  ctx.fillStyle = linear(ctx, ox, 0, ox + width, 0, [
+    [0, '#120c09'],
+    [0.5, '#3a2416'],
+    [1, '#5d3a1f'],
+  ]);
+  ctx.fillRect(ox, 0, width, 1080);
+  // plaster panels between timber posts
+  for (let f = 0; f < 5; f++) {
+    const fy = 30 + f * 214;
+    // floor beam
+    ctx.fillStyle = '#170f0a';
+    ctx.fillRect(ox, fy + 186, width, 26);
+    ctx.fillStyle = 'rgba(226,186,120,0.24)';
+    ctx.fillRect(ox, fy + 186, width, 3);
+    // beam brackets (斗拱 simplified)
+    ctx.fillStyle = '#22150d';
+    for (let b = 0; b < 5; b++) {
+      const bx = ox + 42 + b * 168;
+      ctx.fillRect(bx - 22, fy + 170, 64, 16);
+      ctx.fillRect(bx - 12, fy + 160, 44, 12);
+      ctx.fillStyle = 'rgba(226,186,120,0.3)';
+      ctx.fillRect(bx - 22, fy + 170, 64, 2.4);
+      ctx.fillStyle = '#22150d';
+    }
+    // panels & windows
+    for (let c = 0; c < 2; c++) {
+      const wx = ox + 50 + c * 330;
+      const wy = fy + 26;
+      const ww = 250;
+      const wh = 140;
+      const seed = f * 2 + c + (side === 'left' ? 0 : 7);
+      if ((f + c) % 2 === 0) {
+        latticeWindow(ctx, wx, wy, ww, wh, t, seed, 0.22);
+      } else {
+        // closed wooden shutter with carved panel
+        ctx.fillStyle = '#2b1a10';
+        ctx.fillRect(wx, wy, ww, wh);
+        ctx.strokeStyle = 'rgba(226,186,120,0.4)';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(wx + 8, wy + 8, ww - 16, wh - 16);
+        ctx.strokeStyle = 'rgba(226,186,120,0.22)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let k = 1; k < 4; k++) {
+          ctx.moveTo(wx + (k * ww) / 4, wy + 8);
+          ctx.lineTo(wx + (k * ww) / 4, wy + wh - 8);
+        }
+        ctx.stroke();
+      }
+    }
+    // vertical timber posts at panel joints
+    ctx.fillStyle = '#1a100b';
+    for (const px of [ox + 14, ox + 316, ox + 610, ox + 740]) {
+      ctx.fillRect(px, fy + 4, 22, 188);
+      ctx.fillStyle = 'rgba(226,186,120,0.16)';
+      ctx.fillRect(px, fy + 4, 4, 188);
+      ctx.fillStyle = '#1a100b';
+    }
+  }
+  // hanging cloth banners with calligraphy
+  const signs: Array<[number, number, string, string]> =
+    side === 'left'
+      ? [
+          [ox + 560, 132, '酒', '#7f2318'],
+          [ox + 592, 470, '侠', '#2a1410'],
+          [ox + 408, 660, '茶', '#31453a'],
+        ]
+      : [
+          [ox + 176, 156, '武', '#2a1410'],
+          [ox + 252, 486, '面', '#3b3320'],
+          [ox + 120, 648, '侠', '#7f2318'],
+        ];
+  signs.forEach(([sx, sy, ch, bg], i) => {
+    const sw = 64;
+    const sh = 100;
+    ctx.save();
+    ctx.translate(sx, sy + Math.sin(t * 1.2 + i + (side === 'left' ? 0 : 2)) * 5);
+    // rod
+    ctx.fillStyle = '#1c120c';
+    ctx.fillRect(-sw / 2 - 8, -8, sw + 16, 9);
+    // cloth with gold border & tassel
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.roundRect(-sw / 2, 0, sw, sh, 3);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(236,197,128,0.74)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(-sw / 2 + 5, 5, sw - 10, sh - 10);
+    ctx.font = font(50, 700, FONT.brush);
+    ctx.fillStyle = '#f2d696';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(ch, 0, sh / 2 + 4);
+    ctx.strokeStyle = C.vermilionBright;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-sw / 2 + 10, sh);
+    ctx.lineTo(-sw / 2 + 12 + Math.sin(t * 2 + i) * 3, sh + 20);
+    ctx.moveTo(sw / 2 - 10, sh);
+    ctx.lineTo(sw / 2 - 12 + Math.sin(t * 2 + i) * 3, sh + 20);
+    ctx.stroke();
+    ctx.restore();
+  });
+  // lanterns hanging from the floor beams
+  const lanternPos: Array<[number, number]> =
+    side === 'left'
+      ? [[ox + 150, 250], [ox + 500, 262], [ox + 250, 690], [ox + 650, 676], [ox + 96, 962]]
+      : [[ox + 610, 262], [ox + 250, 250], [ox + 520, 690], [ox + 110, 676], [ox + 664, 962]];
+  lanternPos.forEach(([lx, ly], i) => hangingLantern(ctx, lx, ly, 1.0, t, i + (side === 'left' ? 0 : 5)));
+  // railing along one floor with tiny silhouette patrons
+  const ry = 452 + (side === 'left' ? 0 : 2);
+  ctx.fillStyle = '#1b110b';
+  ctx.fillRect(ox + 14, ry, width - 28, 10);
+  ctx.fillRect(ox + 14, ry + 44, width - 28, 8);
+  ctx.strokeStyle = 'rgba(226,186,120,0.34)';
+  ctx.lineWidth = 3;
+  for (let k = 0; k < 15; k++) {
+    const bx = ox + 26 + k * 50;
+    ctx.beginPath();
+    ctx.moveTo(bx, ry + 8);
+    ctx.lineTo(bx, ry + 46);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(bx, ry + 14);
+    ctx.quadraticCurveTo(bx + 25, ry + 22, bx + 50, ry + 14);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function entryScene(ctx: CanvasRenderingContext2D, t: number, alpha: number): void {
   ctx.save();
   ctx.globalAlpha = alpha;
   fullGradient(ctx, [
-    [0, '#1b436b'],
-    [0.32, '#4e84a9'],
-    [0.56, '#b9d1d5'],
-    [0.72, '#f3d4a2'],
-    [0.82, '#c99a68'],
+    [0, '#163f68'],
+    [0.3, '#4a82a8'],
+    [0.54, '#b4cfd4'],
+    [0.7, '#f1d2a0'],
+    [0.8, '#c79766'],
     [1, '#593a25'],
   ]);
-  glow(ctx, 1480, 290, 420, '#ffe2ab', 0.46);
-  ctx.fillStyle = 'rgba(255,243,214,0.9)';
+  glow(ctx, 1460, 280, 460, '#ffe2ab', 0.46);
+  ctx.fillStyle = 'rgba(255,243,214,0.92)';
   ctx.beginPath();
-  ctx.arc(1480, 290, 54, 0, TAU);
+  ctx.arc(1460, 280, 56, 0, TAU);
   ctx.fill();
-  cloudBand(ctx, 160, 300, 560, 88, '#f2e5cf', 0.24, 3);
-  cloudBand(ctx, 860, 230, 520, 80, '#f2e5cf', 0.2, 8);
+  cloudBand(ctx, 120, 300, 600, 90, '#f2e5cf', 0.24, 3);
+  cloudBand(ctx, 820, 226, 560, 82, '#f2e5cf', 0.2, 8);
+  farBirds(ctx, t, 420, 310, 1.0, 5, 'rgba(30,48,65,0.45)');
   inkMountains(ctx, {
-    baseY: 760,
+    baseY: 762,
+    x0: -40,
+    x1: 1960,
     layers: [
-      { height: 360, color: 'rgba(60,91,108,0.55)', roughness: 0.85, peaks: 6, seed: 5 },
-      { height: 220, color: 'rgba(45,72,87,0.7)', roughness: 0.7, peaks: 5, seed: 11 },
+      { height: 380, color: 'rgba(62,94,110,0.6)', roughness: 0.85, peaks: 6, seed: 5 },
+      { height: 240, color: 'rgba(42,70,86,0.76)', roughness: 0.7, peaks: 5, seed: 11 },
     ],
   });
-  cloudBand(ctx, 200, 650, 700, 96, '#e5ece6', 0.28, 4);
-  cloudBand(ctx, 1040, 690, 760, 104, '#e5ece6', 0.26, 9);
-  farBirds(ctx, t, 420, 310, 1.0, 5, 'rgba(30,48,65,0.45)');
+  cloudBand(ctx, 120, 640, 760, 104, '#e5ece6', 0.32, 4);
+  cloudBand(ctx, 1020, 690, 820, 112, '#e5ece6', 0.28, 9);
 
-  // town gate in the middle distance
+  // ===== town gate in the middle distance =====
   const gateX = 960;
   ctx.save();
   ctx.translate(gateX, 760);
-  // wall wings
-  ctx.fillStyle = '#5e6e6e';
-  ctx.fillRect(-380, -126, 760, 126);
-  ctx.fillStyle = 'rgba(24,34,36,0.45)';
-  for (let i = 0; i < 12; i++) {
-    ctx.fillRect(-370 + i * 64, -118, 34, 16);
+  // lingering mist behind the gate
+  glow(ctx, 0, -130, 460, '#f7e0b6', 0.24);
+  // wall wings with crenellations & brick work
+  const wallG = ctx.createLinearGradient(0, -132, 0, 0);
+  wallG.addColorStop(0, '#6f7f7e');
+  wallG.addColorStop(0.55, '#526160');
+  wallG.addColorStop(1, '#2f3a39');
+  ctx.fillStyle = wallG;
+  ctx.fillRect(-480, -132, 960, 132);
+  for (let i = 0; i < 15; i++) {
+    ctx.fillStyle = '#6f7f7e';
+    ctx.fillRect(-476 + i * 66, -150, 40, 22);
+    ctx.fillStyle = 'rgba(30,42,42,0.4)';
+    ctx.fillRect(-476 + i * 66, -132, 40, 5);
   }
-  // gate opening
-  ctx.fillStyle = '#131b1e';
+  // brick lines & stains
+  ctx.strokeStyle = 'rgba(20,30,30,0.28)';
+  ctx.lineWidth = 2;
+  for (let r = 0; r < 5; r++) {
+    const yy = -118 + r * 26;
+    ctx.beginPath();
+    ctx.moveTo(-480, yy);
+    ctx.lineTo(480, yy);
+    for (let c = 0; c < 14; c++) {
+      const xx = -466 + c * 70 + (r % 2) * 35;
+      if (Math.abs(xx) < 118 && yy > -124) continue;
+      ctx.moveTo(xx, yy);
+      ctx.lineTo(xx, yy + 26);
+    }
+    ctx.stroke();
+  }
+  // moss / rain stains
+  ctx.fillStyle = 'rgba(34,62,52,0.26)';
+  for (let i = 0; i < 9; i++) {
+    ctx.beginPath();
+    ctx.ellipse(-430 + i * 108 + (i % 3) * 14, -128, 18, 44 + (i % 4) * 14, 0.05, 0, TAU);
+    ctx.fill();
+  }
+  // gate opening (deep arch) with warm inner glow
+  glow(ctx, 0, -54, 150, '#ffb65e', 0.34);
+  ctx.fillStyle = '#10171a';
   ctx.beginPath();
-  ctx.moveTo(-92, 0);
-  ctx.lineTo(-86, -106);
-  ctx.quadraticCurveTo(0, -148, 86, -106);
-  ctx.lineTo(92, 0);
+  ctx.moveTo(-96, 0);
+  ctx.lineTo(-90, -106);
+  ctx.quadraticCurveTo(0, -150, 90, -106);
+  ctx.lineTo(96, 0);
   ctx.closePath();
   ctx.fill();
-  roof(ctx, 0, -124, 680, 136, '#162326', { ridge: '#c6a465', tiles: true, curve: 0.34 });
-  roof(ctx, 0, -226, 420, 100, '#18282b', { ridge: '#c6a465', tiles: true, curve: 0.32 });
-  // plaque
-  ctx.fillStyle = '#2a1410';
+  // half-open red doors with gold studs
+  for (const sd of [-1, 1]) {
+    ctx.fillStyle = linear(ctx, sd * 90, 0, sd * 40, 0, [[0, '#5a1c14'], [1, '#8d2f1f']]);
+    ctx.beginPath();
+    ctx.moveTo(sd * 90, -6);
+    ctx.lineTo(sd * 86, -100);
+    ctx.quadraticCurveTo(sd * 66, -126, sd * 40, -132);
+    ctx.lineTo(sd * 36, -6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(246,208,132,0.8)';
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 2; c++) {
+        ctx.beginPath();
+        ctx.arc(sd * (46 + c * 18), -30 - r * 24, 3.4, 0, TAU);
+        ctx.fill();
+      }
+    }
+    // door ring
+    ctx.strokeStyle = rgba(C.goldBright, 0.85);
+    ctx.lineWidth = 3.6;
+    ctx.beginPath();
+    ctx.arc(sd * 46, -66, 8, 0, TAU);
+    ctx.stroke();
+  }
+  // warm light spilling out of the doorway
+  ctx.fillStyle = linear(ctx, 0, -40, 0, 26, [
+    [0, 'rgba(255,186,96,0)'],
+    [1, 'rgba(255,186,96,0.28)'],
+  ]);
+  ctx.beginPath();
+  ctx.moveTo(-36, -6);
+  ctx.lineTo(36, -6);
+  ctx.lineTo(110, 32);
+  ctx.lineTo(-110, 32);
+  ctx.closePath();
+  ctx.fill();
+  // stone steps
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = i % 2 ? '#3c4a48' : '#465654';
+    ctx.fillRect(-150 - i * 22, 6 + i * 11, 300 + i * 44, 7);
+    ctx.fillStyle = 'rgba(236,224,196,0.16)';
+    ctx.fillRect(-150 - i * 22, 6 + i * 11, 300 + i * 44, 2);
+  }
+  // brackets under the eaves
+  ctx.fillStyle = '#1d2b2e';
+  ctx.fillRect(-296, -140, 592, 24);
+  for (let i = -10; i <= 10; i++) {
+    ctx.fillStyle = i % 2 ? '#2f4044' : '#1a2629';
+    ctx.fillRect(i * 28 - 8, -138, 16, 20);
+    ctx.fillStyle = 'rgba(230,200,140,0.4)';
+    ctx.fillRect(i * 28 - 8, -138, 16, 3.4);
+  }
+  // lower roof: deep teal tiles with a muted ridge
+  roof(ctx, 0, -136, 700, 134, '#162326', { ridge: '#25383d', tiles: true, curve: 0.34 });
+  // upper storey with warm lattice windows
+  ctx.fillStyle = '#1b292c';
+  ctx.fillRect(-196, -246, 392, 76);
+  for (let i = 0; i < 7; i++) {
+    const wx = -168 + i * 49;
+    glow(ctx, wx, -208, 30, '#ffbc66', 0.3);
+    ctx.fillStyle = 'rgba(240,184,98,0.86)';
+    ctx.beginPath();
+    ctx.roundRect(wx - 12, -228, 24, 40, 9);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(30,16,10,0.7)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(wx, -226);
+    ctx.lineTo(wx, -190);
+    ctx.moveTo(wx - 12, -208);
+    ctx.lineTo(wx + 12, -208);
+    ctx.stroke();
+  }
+  // upper roof with a slim gilded ridge
+  roof(ctx, 0, -240, 430, 100, '#18282b', { ridge: '#c9a565', tiles: true, curve: 0.32 });
+  // plaque 江湖: dark lacquer + gold frame + brush characters
+  ctx.save();
+  ctx.translate(0, -126);
+  ctx.fillStyle = 'rgba(8,6,5,0.45)';
+  ctx.beginPath();
+  ctx.roundRect(-134, -24, 276, 82, 6);
+  ctx.fill();
+  ctx.fillStyle = linear(ctx, 0, -30, 0, 52, [[0, '#43201a'], [1, '#1e0e0b']]);
+  ctx.beginPath();
+  ctx.roundRect(-134, -30, 268, 82, 5);
+  ctx.fill();
   ctx.strokeStyle = '#dcb573';
   ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.roundRect(-132, -160, 264, 78, 4);
-  ctx.fill();
+  ctx.roundRect(-134, -30, 268, 82, 5);
   ctx.stroke();
-  ctx.font = font(48, 700, FONT.brush);
-  ctx.fillStyle = '#f2d594';
+  ctx.strokeStyle = 'rgba(246,224,176,0.35)';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.roundRect(-125, -21, 250, 64, 3);
+  ctx.stroke();
+  ctx.font = font(50, 700, FONT.brush);
+  ctx.fillStyle = '#f7dc9a';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  tracked(ctx, '江湖', 0, -120, 26, { align: 'center' });
+  tracked(ctx, '江湖', 0, 15, 30, { align: 'center' });
   ctx.restore();
-  // road leading to gate
+  // lanterns flanking the gate
+  for (const sd of [-1, 1]) {
+    const sw = Math.sin(t * 1.4 + sd) * 0.05;
+    ctx.save();
+    ctx.translate(sd * 250, -128);
+    ctx.rotate(sw);
+    glow(ctx, 0, 36, 84, '#ffb45c', 0.5);
+    ctx.strokeStyle = '#1a120c';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, 14);
+    ctx.stroke();
+    ctx.fillStyle = linear(ctx, -15, 0, 15, 0, [[0, '#ffd489'], [0.5, '#ec9f48'], [1, '#ad5a26']]);
+    ctx.beginPath();
+    ctx.ellipse(0, 36, 18, 25, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#6f2a1b';
+    ctx.fillRect(-11, 11, 22, 5);
+    ctx.fillRect(-11, 57, 22, 5);
+    ctx.strokeStyle = '#c23d2c';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, 62);
+    ctx.lineTo(sw * 60, 86);
+    ctx.stroke();
+    ctx.restore();
+  }
+  // red banners hanging on the wall wings
+  for (const sd of [-1, 1]) {
+    for (let k = 0; k < 2; k++) {
+      const bx = sd * (330 + k * 86);
+      const sway = Math.sin(t * 2 + k + sd) * 6;
+      ctx.fillStyle = sd > 0 ? 'rgba(150,44,32,0.9)' : 'rgba(132,38,30,0.9)';
+      ctx.beginPath();
+      ctx.moveTo(bx - 16, -132);
+      ctx.lineTo(bx + 16, -132);
+      ctx.lineTo(bx + 18 + sway * 0.4, -22);
+      ctx.lineTo(bx + sway, -10);
+      ctx.lineTo(bx - 18 + sway * 0.4, -22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(240,200,128,0.6)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(bx - 14, -128);
+      ctx.lineTo(bx - 16 + sway * 0.4, -26);
+      ctx.moveTo(bx + 14, -128);
+      ctx.lineTo(bx + 16 + sway * 0.4, -26);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+
+  // ===== road leading to the gate =====
   ctx.fillStyle = linear(ctx, 0, 760, 0, 1080, [
-    [0, '#b78f64'],
-    [0.5, '#77573c'],
-    [1, '#2b1c13'],
+    [0, '#b58d62'],
+    [0.42, '#7b5a3e'],
+    [1, '#2a1b12'],
   ]);
   ctx.beginPath();
-  ctx.moveTo(760, 760);
-  ctx.lineTo(1160, 760);
-  ctx.lineTo(1640, 1080);
-  ctx.lineTo(280, 1080);
+  ctx.moveTo(742, 760);
+  ctx.lineTo(1178, 760);
+  ctx.lineTo(1620, 1080);
+  ctx.lineTo(300, 1080);
   ctx.closePath();
   ctx.fill();
+  // paving slabs & wheel ruts converging toward the gate
+  ctx.strokeStyle = 'rgba(38,24,14,0.34)';
+  ctx.lineWidth = 3;
+  for (const k of [0.14, 0.36, 0.62, 0.86]) {
+    ctx.beginPath();
+    ctx.moveTo(lerp(960, 300, k), 760 + k * 320);
+    ctx.lineTo(lerp(960, 1620, k), 760 + k * 320);
+    ctx.stroke();
+  }
+  for (const sd of [-1, 1]) {
+    ctx.strokeStyle = 'rgba(255,224,170,0.22)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(960 + sd * 70, 760);
+    ctx.lineTo(960 + sd * 360, 1080);
+    ctx.stroke();
+  }
+  // road-edge stones
+  for (let i = 0; i < 6; i++) {
+    const k = i / 5;
+    for (const sd of [-1, 1]) {
+      const sx = 960 + sd * lerp(250, 620, k);
+      const sy = lerp(770, 1060, k);
+      const sr = lerp(8, 22, k);
+      ctx.fillStyle = 'rgba(52,38,26,0.8)';
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, sr, sr * 0.5, 0, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(240,206,150,0.24)';
+      ctx.beginPath();
+      ctx.ellipse(sx - sr * 0.2, sy - sr * 0.2, sr * 0.6, sr * 0.24, 0, 0, TAU);
+      ctx.fill();
+    }
+  }
 
-  // Guo Jing on Xiao Hong Ma, small, arriving
+  // ===== Guo Jing on Xiao Hong Ma, arriving =====
   const close = ease.inOutCubic(clamp((t - 63.05) / 2.05));
-  const rideX = lerp(700, 650, ease.outCubic(clamp((t - 62.6) / 2.6)));
-  ctx.save();
-  ctx.translate(0, 0);
+  const rideX = lerp(720, 668, ease.outCubic(clamp((t - 62.6) / 2.6)));
+  // dust puffs behind hooves
+  for (let i = 0; i < 7; i++) {
+    const ph = ((t * 0.8 + rand(5, i)) % 1 + 1) % 1;
+    glow(ctx, rideX + 150 + ph * 200, 880 + Math.sin(i) * 14, 46 + ph * 30, '#e8cda0', (1 - ph) * 0.2);
+  }
   horseAndRider(ctx, rideX, 884 - close * 20, 0.94 - close * 0.08, t, {
     color: '#8b2f21',
     rim: '#ffe2aa',
@@ -125,202 +604,91 @@ function entryScene(ctx: CanvasRenderingContext2D, t: number, alpha: number): vo
     bundle: true,
     flip: true,
   });
-  ctx.restore();
 
-  // walls of the town / Jianghu closing in from both sides
+  // ===== the town / Jianghu closing in from both sides =====
+  facadeSide(ctx, t, 'left', close);
+  facadeSide(ctx, t, 'right', close);
+
   if (close > 0.001) {
-    const sideW = close * 690;
-    // left facade
+    // roof / beam pressing down from above with tiles, a gilded ridge & hanging lanterns
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, sideW, 1080);
-    ctx.clip();
-    ctx.fillStyle = linear(ctx, 0, 0, 700, 0, [
-      [0, '#100c0b'],
-      [0.55, '#2f1c13'],
-      [1, '#5b351d'],
-    ]);
-    ctx.fillRect(0, 0, 760, 1080);
-    // roofs / beams
-    for (let i = 0; i < 6; i++) {
-      ctx.fillStyle = 'rgba(8,6,5,0.5)';
-      ctx.fillRect(0, 70 + i * 180, 760, 22);
-    }
-    // lattice windows with warm interior light
-    for (let r = 0; r < 3; r++) {
-      for (let c = 0; c < 2; c++) {
-        const wx = 70 + c * 300;
-        const wy = 140 + r * 250;
-        glow(ctx, wx + 100, wy + 80, 180, '#ffb45a', 0.2);
-        ctx.fillStyle = '#1a100b';
-        ctx.fillRect(wx, wy, 200, 142);
-        ctx.strokeStyle = 'rgba(235,178,94,0.7)';
-        ctx.lineWidth = 5;
-        ctx.strokeRect(wx, wy, 200, 142);
-        ctx.lineWidth = 3;
-        for (let k = 1; k < 4; k++) {
-          ctx.beginPath();
-          ctx.moveTo(wx + (k * 200) / 4, wy);
-          ctx.lineTo(wx + (k * 200) / 4, wy + 142);
-          ctx.moveTo(wx, wy + (k * 142) / 4);
-          ctx.lineTo(wx + 200, wy + (k * 142) / 4);
-          ctx.stroke();
-        }
-        // window glow
-        ctx.fillStyle = 'rgba(240,172,84,0.16)';
-        ctx.fillRect(wx + 6, wy + 6, 188, 130);
-      }
-    }
-    // hanging vertical signs
-    const signs: Array<[number, number, string, string]> = [
-      [540, 150, '酒', '#7f2318'],
-      [590, 470, '侠', '#2a1410'],
-      [420, 640, '茶', '#31453a'],
-    ];
-    signs.forEach(([sx, sy, ch, bg], i) => {
-      const sw = 68;
-      const sh = 104;
-      ctx.save();
-      ctx.translate(sx, sy + Math.sin(t * 1.2 + i) * 5);
-      ctx.fillStyle = bg;
-      ctx.strokeStyle = 'rgba(236,197,128,0.7)';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.roundRect(-sw / 2, 0, sw, sh, 3);
-      ctx.fill();
-      ctx.stroke();
-      ctx.font = font(52, 700, FONT.brush);
-      ctx.fillStyle = '#f2d696';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(ch, 0, sh / 2 + 3);
-      ctx.restore();
-    });
-    // lanterns
-    for (let i = 0; i < 4; i++) {
-      const lx = 120 + (i % 2) * 380;
-      const ly = 330 + i * 170 + Math.sin(t * 1.4 + i) * 6;
-      glow(ctx, lx, ly, 110, '#ffb35b', 0.42);
-      ctx.fillStyle = '#cf492e';
-      ctx.beginPath();
-      ctx.ellipse(lx, ly, 23, 32, 0, 0, TAU);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(255,226,160,0.7)';
-      ctx.beginPath();
-      ctx.ellipse(lx - 4, ly, 8, 16, 0, 0, TAU);
-      ctx.fill();
-    }
-    // right facade (mirror-ish)
-    ctx.restore();
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(1920 - sideW, 0, sideW, 1080);
-    ctx.clip();
-    ctx.fillStyle = linear(ctx, 1920, 0, 1220, 0, [
-      [0, '#100c0b'],
-      [0.55, '#2f1c13'],
-      [1, '#5b351d'],
-    ]);
-    ctx.fillRect(1160, 0, 760, 1080);
-    for (let i = 0; i < 6; i++) {
-      ctx.fillStyle = 'rgba(8,6,5,0.5)';
-      ctx.fillRect(1160, 70 + i * 180, 760, 22);
-    }
-    for (let r = 0; r < 3; r++) {
-      for (let c = 0; c < 2; c++) {
-        const wx = 1850 - 300 - c * 300;
-        const wy = 140 + r * 250;
-        glow(ctx, wx + 100, wy + 80, 180, '#ffb45a', 0.2);
-        ctx.fillStyle = '#1a100b';
-        ctx.fillRect(wx, wy, 200, 142);
-        ctx.strokeStyle = 'rgba(235,178,94,0.7)';
-        ctx.lineWidth = 5;
-        ctx.strokeRect(wx, wy, 200, 142);
-        ctx.lineWidth = 3;
-        for (let k = 1; k < 4; k++) {
-          ctx.beginPath();
-          ctx.moveTo(wx + (k * 200) / 4, wy);
-          ctx.lineTo(wx + (k * 200) / 4, wy + 142);
-          ctx.moveTo(wx, wy + (k * 142) / 4);
-          ctx.lineTo(wx + 200, wy + (k * 142) / 4);
-          ctx.stroke();
-        }
-        ctx.fillStyle = 'rgba(240,172,84,0.16)';
-        ctx.fillRect(wx + 6, wy + 6, 188, 130);
-      }
-    }
-    const signsR: Array<[number, number, string, string]> = [
-      [1370, 180, '武', '#2a1410'],
-      [1298, 500, '面', '#3b3320'],
-      [1510, 610, '侠', '#7f2318'],
-    ];
-    signsR.forEach(([sx, sy, ch, bg], i) => {
-      ctx.save();
-      ctx.translate(sx, sy + Math.sin(t * 1.25 + i * 1.7) * 5);
-      ctx.fillStyle = bg;
-      ctx.strokeStyle = 'rgba(236,197,128,0.7)';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.roundRect(-34, 0, 68, 104, 3);
-      ctx.fill();
-      ctx.stroke();
-      ctx.font = font(52, 700, FONT.brush);
-      ctx.fillStyle = '#f2d696';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(ch, 0, 55);
-      ctx.restore();
-    });
-    for (let i = 0; i < 4; i++) {
-      const lx = 1800 - (i % 2) * 380;
-      const ly = 360 + i * 160 + Math.sin(t * 1.3 + i) * 6;
-      glow(ctx, lx, ly, 110, '#ffb35b', 0.42);
-      ctx.fillStyle = '#cf492e';
-      ctx.beginPath();
-      ctx.ellipse(lx, ly, 23, 32, 0, 0, TAU);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(255,226,160,0.7)';
-      ctx.beginPath();
-      ctx.ellipse(lx - 4, ly, 8, 16, 0, 0, TAU);
-      ctx.fill();
-    }
-    ctx.restore();
-
-    // roof / beam pressing down from above
-    ctx.save();
+    const topH = close * 250;
     ctx.fillStyle = '#0e0907';
-    const topH = close * 240;
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(1920, 0);
-    ctx.lineTo(1920, topH * 0.6);
-    ctx.quadraticCurveTo(1500, topH, 1100, topH * 0.84);
-    ctx.quadraticCurveTo(960, topH * 1.05, 820, topH * 0.84);
-    ctx.quadraticCurveTo(420, topH, 0, topH * 0.6);
+    ctx.lineTo(1920, topH * 0.62);
+    ctx.quadraticCurveTo(1560, topH, 1160, topH * 0.8);
+    ctx.quadraticCurveTo(960, topH * 1.08, 760, topH * 0.8);
+    ctx.quadraticCurveTo(360, topH, 0, topH * 0.62);
     ctx.closePath();
     ctx.fill();
-    // tile lines on eave
+    // eave shadow band
+    ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+    ctx.lineWidth = 20;
+    ctx.beginPath();
+    ctx.moveTo(0, topH * 0.62 - 8);
+    ctx.quadraticCurveTo(360, topH - 8, 760, topH * 0.8 - 8);
+    ctx.quadraticCurveTo(960, topH * 1.08 - 8, 1160, topH * 0.8 - 8);
+    ctx.quadraticCurveTo(1560, topH - 8, 1920, topH * 0.62 - 8);
+    ctx.stroke();
+    // tile ribs
     ctx.strokeStyle = 'rgba(224,186,116,0.26)';
     ctx.lineWidth = 3;
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 17; i++) {
+      const bx = 60 + i * 116;
+      const ey = topH * (0.66 + 0.3 * Math.sin(((i + 0.5) / 17) * Math.PI));
       ctx.beginPath();
-      ctx.moveTo(80 + i * 118, 0);
-      ctx.lineTo(50 + i * 122, topH * 0.78);
+      ctx.moveTo(bx, 0);
+      ctx.lineTo(bx - 10, ey);
       ctx.stroke();
+    }
+    // eave edge highlight + gold ridge trim
+    ctx.strokeStyle = 'rgba(206,170,104,0.6)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(0, topH * 0.62);
+    ctx.quadraticCurveTo(360, topH, 760, topH * 0.8);
+    ctx.quadraticCurveTo(960, topH * 1.08, 1160, topH * 0.8);
+    ctx.quadraticCurveTo(1560, topH, 1920, topH * 0.62);
+    ctx.stroke();
+    // lanterns hanging from the eave (only once the roof has actually pressed down)
+    for (const [lx, k] of [[330, 0.8], [620, 0.9], [1300, 0.9], [1590, 0.8]] as Array<[number, number]>) {
+      const ly = topH * k + 34;
+      if (close > 0.42 && ly < 230) {
+        ctx.strokeStyle = 'rgba(20,12,8,0.8)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(lx, topH * k);
+        ctx.lineTo(lx, ly - 10);
+        ctx.stroke();
+        glow(ctx, lx, ly, 84, '#ffb35b', 0.42);
+        ctx.fillStyle = '#d24d31';
+        ctx.beginPath();
+        ctx.ellipse(lx, ly, 20, 27, 0, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,226,160,0.72)';
+        ctx.beginPath();
+        ctx.ellipse(lx - 4, ly - 2, 8, 14, 0, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = '#6f2a1b';
+        ctx.fillRect(lx - 11, ly - 31, 22, 5);
+        ctx.fillRect(lx - 11, ly + 24, 22, 5);
+      }
     }
     ctx.restore();
 
     // crowd below, gathering around the newcomer
     crowd(ctx, {
-      x0: 520,
-      x1: 1400,
-      yBase: 1070,
-      count: 24,
+      x0: 500,
+      x1: 1420,
+      yBase: 1074,
+      count: 22,
       seed: 23,
       color: '#130d0b',
       alpha: close * 0.86,
-      minH: 130,
-      maxH: 200,
+      minH: 120,
+      maxH: 190,
       t,
       bob: 2.6,
       arms: 0.14,
@@ -334,7 +702,7 @@ function entryScene(ctx: CanvasRenderingContext2D, t: number, alpha: number): vo
   ctx.fillStyle = radial(ctx, 960, 540, 340, 960, 560, 1250, [
     [0, 'rgba(0,0,0,0)'],
     [0.72, 'rgba(2,4,8,0.18)'],
-    [1, 'rgba(2,4,8,0.7)'],
+    [1, 'rgba(2,4,8,0.72)'],
   ]);
   ctx.fillRect(0, 0, 1920, 1080);
   ctx.restore();
@@ -711,17 +1079,11 @@ function tavernScene(ctx: CanvasRenderingContext2D, t: number, alpha: number): v
   ctx.quadraticCurveTo(px - 82, py - 2, px - 76, py + 34);
   ctx.stroke();
 
-  // wine pour arcs / clinks sparks
-  for (let i = 0; i < 3; i++) {
-    const ph = (t * 0.8 + i * 0.3) % 1;
-    const ax = tx - 220 + i * 100;
-    ctx.strokeStyle = rgba('#ffdca6', (1 - ph) * 0.55);
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(px - 70, py + 30 - i * 14);
-    ctx.quadraticCurveTo(px - 180 - i * 50, py + 4 - i * 20 - ph * 10, ax, ty - 12 + i * 10);
-    ctx.stroke();
-  }
+  // rising steam from the dishes (no stray loops; the table just breathes warmth)
+  steam(ctx, tx - 180, ty - 22, 74, t, 3, 0.26, '#ffe2b4', 3);
+  steam(ctx, tx + 20, ty - 44, 88, t + 1.3, 3, 0.3, '#ffe2b4', 5);
+  steam(ctx, tx + 196, ty - 20, 66, t + 2.1, 2, 0.24, '#ffe2b4', 9);
+  steam(ctx, px + 6, py - 58, 96, t + 0.6, 3, 0.26, '#ffe2b4', 13);
 
   // Guo Jing, seated in the foreground with his back to us
   ctx.save();
@@ -813,34 +1175,52 @@ function tavernScene(ctx: CanvasRenderingContext2D, t: number, alpha: number): v
   ctx.stroke();
   ctx.restore();
 
-  // floating speech bubbles / motto words
+  // floating speech bubbles / motto words — kept in the clear band above the heroes' heads
   const phrases: Array<[string, number, number, number]> = [
-    ['久仰', 720, 410, 0.0],
-    ['幸会', 1180, 380, 0.5],
-    ['海量', 500, 480, 1.1],
-    ['客气', 1460, 500, 1.6],
-    ['请请请', 960, 370, 2.1],
-    ['哈哈哈', 1320, 460, 2.6],
-    ['叨扰', 840, 500, 3.2],
+    ['久仰', 478, 352, 0.0],
+    ['幸会', 1448, 346, 0.5],
+    ['海量', 214, 404, 1.1],
+    ['客气', 1716, 398, 1.6],
+    ['请请请', 800, 292, 2.1],
+    ['哈哈哈', 1136, 300, 2.6],
+    ['叨扰', 626, 380, 3.2],
   ];
   phrases.forEach(([txt, bx, by, ph], i) => {
     const cycle = (t * 0.55 + ph) % 3.2;
     const a = Math.sin(clamp(cycle / 2.4) * Math.PI);
     if (a <= 0.02) return;
-    const yy = by - cycle * 20;
-    const xx = bx + Math.sin(t * 1.2 + i) * 12;
+    const yy = by - cycle * 11;
+    const xx = bx + Math.sin(t * 1.2 + i) * 9;
     ctx.save();
-    ctx.globalAlpha = a * 0.72;
-    ctx.font = font(i === 4 ? 34 : 36, 400, FONT.brush);
+    ctx.globalAlpha = a * 0.86;
+    ctx.font = font(i === 4 ? 33 : 35, 400, FONT.brush);
     const tw = ctx.measureText(txt).width;
-    ctx.fillStyle = 'rgba(18,10,7,0.46)';
+    const bw = tw + 46;
+    // soft shadow
+    ctx.fillStyle = 'rgba(8,4,3,0.4)';
     ctx.beginPath();
-    ctx.roundRect(xx - tw / 2 - 22, yy - 36, tw + 44, 54, 24);
+    ctx.roundRect(xx - bw / 2 + 4, yy - 31 + 5, bw, 54, 25);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(245,223,184,0.3)';
-    ctx.lineWidth = 1.5;
+    // bubble with warm translucent fill and gold rim
+    ctx.fillStyle = linear(ctx, 0, yy - 34, 0, yy + 22, [
+      [0, 'rgba(46,26,15,0.86)'],
+      [1, 'rgba(20,10,7,0.82)'],
+    ]);
+    ctx.beginPath();
+    ctx.roundRect(xx - bw / 2, yy - 36, bw, 54, 25);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(245,214,160,0.5)';
+    ctx.lineWidth = 2;
     ctx.stroke();
-    ctx.fillStyle = '#f4e3c3';
+    // little tail
+    ctx.fillStyle = 'rgba(26,14,9,0.86)';
+    ctx.beginPath();
+    ctx.moveTo(xx - 9, yy + 16);
+    ctx.lineTo(xx + 2, yy + 31);
+    ctx.lineTo(xx + 11, yy + 16);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#f8e8c8';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(txt, xx, yy - 8);
@@ -907,13 +1287,26 @@ function edictScene(ctx: CanvasRenderingContext2D, t: number, alpha: number): vo
   }
 
   // ghostly true/false seals behind the edict
-  sealStamp(ctx, 760, 260, 102, '真', { rot: -0.08, alpha: 0.26 + 0.22 * Math.sin(t * 2.3), color: '#a03026', seed: 3, fontScale: 0.58 });
-  sealStamp(ctx, 1600, 320, 102, '假', { rot: 0.06, alpha: 0.26 + 0.22 * Math.sin(t * 2.3 + Math.PI), color: '#a03026', seed: 6, fontScale: 0.58 });
+  sealStamp(ctx, 742, 286, 136, '真', { rot: -0.08, alpha: 0.36 + 0.24 * Math.sin(t * 2.3), color: '#a03026', seed: 3, fontScale: 0.6 });
+  sealStamp(ctx, 1628, 318, 136, '假', { rot: 0.06, alpha: 0.36 + 0.24 * Math.sin(t * 2.3 + Math.PI), color: '#a03026', seed: 6, fontScale: 0.6 });
+  // ghostly columns of the decree floating in the dark between the manual and the scroll
+  verticalText(ctx, '天下武功', 598, 286, 64, 20, 'rgba(240,202,132,0.24)', { font: font(64, 700, FONT.serif) });
+  verticalText(ctx, '莫若歸順', 704, 286, 64, 20, 'rgba(240,202,132,0.16)', { font: font(64, 700, FONT.serif) });
+  // faint enormous 詔 seal watermark in the centre
+  ctx.save();
+  ctx.translate(1000, 560);
+  ctx.font = font(520, 700, FONT.brush);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(210,70,44,0.05)';
+  ctx.fillText('詔', 0, 0);
+  ctx.restore();
 
   // Nine Yin Manual on a low stand, lower left
   const dim = 1 - desc * 0.72;
   ctx.save();
-  ctx.translate(366, 706);
+  ctx.translate(356, 700);
+  ctx.scale(1.22, 1.22);
   // pedestal
   ctx.fillStyle = '#160b09';
   ctx.beginPath();
@@ -1038,6 +1431,27 @@ function edictScene(ctx: CanvasRenderingContext2D, t: number, alpha: number): vo
       ctx.arc(fx, scY + scH, 17, 0, TAU);
       ctx.fill();
     }
+    // jade & gold end caps + red tassels swaying from the lower roller
+    for (const fx of [scX - scW / 2 - 40, scX + scW / 2 + 40]) {
+      ctx.fillStyle = C.goldBright;
+      ctx.beginPath();
+      ctx.arc(fx - 12, scY + scH, 8, 0, TAU);
+      ctx.fill();
+      const sw = Math.sin(t * 1.6 + fx) * 10;
+      ctx.strokeStyle = '#b3352a';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(fx, scY + scH + 14);
+      ctx.quadraticCurveTo(fx + sw * 0.4, scY + scH + 56, fx + sw, scY + scH + 96);
+      ctx.moveTo(fx + 5, scY + scH + 14);
+      ctx.quadraticCurveTo(fx + 6 + sw * 0.5, scY + scH + 56, fx + 7 + sw, scY + scH + 90);
+      ctx.stroke();
+      ctx.fillStyle = C.goldBright;
+      ctx.beginPath();
+      ctx.arc(fx + 2, scY + scH + 18, 7, 0, TAU);
+      ctx.fill();
+    }
     // inner border
     ctx.strokeStyle = 'rgba(147,45,29,0.72)';
     ctx.lineWidth = 5;
@@ -1045,6 +1459,31 @@ function edictScene(ctx: CanvasRenderingContext2D, t: number, alpha: number): vo
     ctx.strokeStyle = 'rgba(147,45,29,0.36)';
     ctx.lineWidth = 2;
     ctx.strokeRect(scX - scW / 2 + 42, scY + 42, scW - 84, scH - 84);
+    // gold corner fretwork (回纹) on the inner frame
+    ctx.strokeStyle = 'rgba(188,126,48,0.7)';
+    ctx.lineWidth = 3.4;
+    for (const [cxs, cys, dx, dy] of [
+      [scX - scW / 2 + 48, scY + 48, 1, 1],
+      [scX + scW / 2 - 48, scY + 48, -1, 1],
+      [scX - scW / 2 + 48, scY + scH - 48, 1, -1],
+      [scX + scW / 2 - 48, scY + scH - 48, -1, -1],
+    ] as Array<[number, number, number, number]>) {
+      ctx.beginPath();
+      ctx.moveTo(cxs + dx * 44, cys);
+      ctx.lineTo(cxs, cys);
+      ctx.lineTo(cxs, cys + dy * 44);
+      ctx.moveTo(cxs + dx * 22, cys + dy * 12);
+      ctx.lineTo(cxs + dx * 12, cys + dy * 12);
+      ctx.lineTo(cxs + dx * 12, cys + dy * 22);
+      ctx.stroke();
+    }
+    // top title band inside the scroll
+    if (scH > 150) {
+      ctx.fillStyle = 'rgba(178,52,34,0.1)';
+      ctx.fillRect(scX - scW / 2 + 44, scY + 44, scW - 88, 44);
+      ctx.fillStyle = 'rgba(240,214,160,0.2)';
+      ctx.fillRect(scX - scW / 2 + 44, scY + 44, scW - 88, 44);
+    }
     // hidden content clipped by height
     ctx.save();
     ctx.beginPath();
@@ -1391,12 +1830,12 @@ function contestScene(ctx: CanvasRenderingContext2D, t: number, alpha: number): 
       ctx.ellipse(cx, cy, rad * squeeze, rad * 0.56 * squeeze, 0, 0, TAU);
       ctx.stroke();
       const wAng = ang + Math.PI / 2 + Math.sin(t * 3 + i) * 0.2;
-      drawWeapon(ctx, (i + ring * 2) % 6, wx, wy, wAng, ring === 0 ? 176 : 138, ring === 0 ? '#f4e7ce' : '#e9c785', 0.84 * (1 - wrapP * 0.5));
+      drawWeapon(ctx, (i + ring * 2) % 6, wx, wy, wAng, ring === 0 ? 176 : 138, ring === 0 ? '#f4e7ce' : '#e9c785', 0.84 * (1 - wrapP * 0.94));
     }
   }
   // motion arcs
   ctx.save();
-  ctx.globalAlpha = 0.3 * (1 - wrapP * 0.6);
+  ctx.globalAlpha = 0.3 * (1 - wrapP * 0.95);
   ctx.strokeStyle = '#ffe7b8';
   ctx.lineWidth = 5;
   ctx.lineCap = 'round';
@@ -1413,11 +1852,11 @@ function contestScene(ctx: CanvasRenderingContext2D, t: number, alpha: number): 
     ctx.save();
     ctx.globalAlpha = xiA * 0.92;
     const sc = lerp(1.35, 1, ease.outCubic(clamp((t - 76.45) / 0.5)));
-    ctx.translate(cx, cy + 12);
+    ctx.translate(cx, cy - 84);
     ctx.scale(sc, sc);
     glow(ctx, 0, 0, 430, '#ffd27d', 0.46);
     rays(ctx, 0, 0, 800, 18, '#ffe4a8', 0.14, t * 0.2, 0.1, 9, 0.32);
-    ctx.font = font(440, 900, FONT.serif);
+    ctx.font = font(400, 900, FONT.serif);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = 'rgba(30,6,6,0.55)';
@@ -1449,30 +1888,124 @@ function contestScene(ctx: CanvasRenderingContext2D, t: number, alpha: number): 
     hairFlow: 1.2,
   });
   if (brideA > 0.01) {
+    ctx.save();
     ctx.globalAlpha = brideA;
-    // translucent red veil with gold edge
-    ctx.fillStyle = 'rgba(188,45,34,0.82)';
+    // bridal veil: a translucent red gauze draped from the coronet to the shoulders (the gown stays opaque below)
+    const sway = Math.sin(t * 1.7) * 6;
+    ctx.fillStyle = linear(ctx, 0, 548, 0, 790, [
+      [0, 'rgba(196,48,36,0.86)'],
+      [0.55, 'rgba(172,38,30,0.72)'],
+      [1, 'rgba(142,28,24,0.6)'],
+    ]);
     ctx.beginPath();
-    ctx.moveTo(790 - 76, 932 - 372);
-    ctx.bezierCurveTo(790 - 150, 932 - 230, 790 - 126, 932 - 90, 790 - 152, 932 - 20);
-    ctx.lineTo(790 + 114, 932 - 20);
-    ctx.bezierCurveTo(790 + 86, 932 - 120, 790 + 102, 932 - 240, 790 + 48, 932 - 366);
-    ctx.quadraticCurveTo(790 - 14, 932 - 406, 790 - 76, 932 - 372);
+    ctx.moveTo(790 - 74, 566);
+    ctx.bezierCurveTo(790 - 132, 620 + sway * 0.3, 790 - 126, 706, 790 - 148 + sway, 786);
+    ctx.quadraticCurveTo(790 - 70, 806, 790, 792);
+    ctx.quadraticCurveTo(790 + 74, 806, 790 + 118 + sway * 0.6, 786);
+    ctx.bezierCurveTo(790 + 104, 706, 790 + 100, 620 + sway * 0.2, 790 + 52, 566);
+    ctx.quadraticCurveTo(790 - 10, 536, 790 - 74, 566);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,212,136,0.8)';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(790 - 142, 932 - 34);
-    ctx.lineTo(790 + 106, 932 - 34);
-    ctx.stroke();
-    // gold pattern dots
-    ctx.fillStyle = 'rgba(255,217,145,0.7)';
+    // gauze weave lines
+    ctx.strokeStyle = 'rgba(255,184,140,0.2)';
+    ctx.lineWidth = 2;
     for (let i = 0; i < 5; i++) {
+      const xx = 790 - 70 + i * 36;
       ctx.beginPath();
-      ctx.arc(790 - 70 + i * 36, 932 - 300 + i * 42, 5, 0, TAU);
+      ctx.moveTo(xx, 580);
+      ctx.quadraticCurveTo(xx - 12 + i * 5, 680, xx - 18 + i * 8 + sway * 0.6, 788);
+      ctx.stroke();
+    }
+    // gold hem + embroidered roundels
+    ctx.strokeStyle = rgba(C.goldBright, 0.88);
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(790 - 148 + sway, 786);
+    ctx.quadraticCurveTo(790 - 70, 804, 790, 790);
+    ctx.quadraticCurveTo(790 + 74, 804, 790 + 118 + sway * 0.6, 786);
+    ctx.stroke();
+    ctx.strokeStyle = rgba(C.goldPale, 0.72);
+    ctx.lineWidth = 2.4;
+    for (const [dx, dy] of [[-82, 716], [-44, 760], [0, 744], [46, 762], [84, 718]] as Array<[number, number]>) {
+      ctx.beginPath();
+      ctx.arc(790 + dx + sway * 0.4, dy, 11, 0, TAU);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(790 + dx + sway * 0.4, dy, 4.5, 0, TAU);
+      ctx.stroke();
+      for (let k = 0; k < 4; k++) {
+        const a2 = (k / 4) * TAU + 0.6;
+        ctx.beginPath();
+        ctx.arc(790 + dx + sway * 0.4 + Math.cos(a2) * 11, dy + Math.sin(a2) * 11, 2.6, 0, TAU);
+        ctx.stroke();
+      }
+    }
+    // phoenix coronet resting over the veil
+    ctx.save();
+    ctx.translate(790, 560);
+    ctx.fillStyle = C.goldDark;
+    ctx.beginPath();
+    ctx.roundRect(-58, -14, 116, 18, 6);
+    ctx.fill();
+    ctx.fillStyle = linear(ctx, 0, -64, 0, 4, [[0, '#fff0bd'], [0.5, '#e2b356'], [1, '#96622a']]);
+    ctx.beginPath();
+    ctx.moveTo(-54, 2);
+    ctx.quadraticCurveTo(-58, -30, -44, -44);
+    ctx.quadraticCurveTo(-30, -30, -22, -8);
+    ctx.quadraticCurveTo(-18, -46, 0, -58);
+    ctx.quadraticCurveTo(18, -46, 22, -8);
+    ctx.quadraticCurveTo(30, -30, 44, -44);
+    ctx.quadraticCurveTo(58, -30, 54, 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = rgba(C.goldPale, 0.9);
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-54, 2);
+    ctx.quadraticCurveTo(-58, -30, -44, -44);
+    ctx.quadraticCurveTo(-30, -30, -22, -8);
+    ctx.quadraticCurveTo(-18, -46, 0, -58);
+    ctx.quadraticCurveTo(18, -46, 22, -8);
+    ctx.quadraticCurveTo(30, -30, 44, -44);
+    ctx.quadraticCurveTo(58, -30, 54, 2);
+    ctx.stroke();
+    // gems and pearls
+    ctx.fillStyle = C.vermilionBright;
+    ctx.beginPath();
+    ctx.arc(0, -12, 7, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#8cc7b5';
+    ctx.beginPath();
+    ctx.arc(-32, -8, 4.6, 0, TAU);
+    ctx.arc(32, -8, 4.6, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#fff6dc';
+    for (const [px, py] of [[-44, -46], [0, -60], [44, -46], [-20, -30], [20, -30]] as Array<[number, number]>) {
+      ctx.beginPath();
+      ctx.arc(px, py, 4, 0, TAU);
       ctx.fill();
     }
+    // bead tassels hanging beside the cheeks
+    ctx.strokeStyle = C.goldBright;
+    ctx.lineWidth = 2.4;
+    for (const sd of [-1, 1]) {
+      const sw = Math.sin(t * 1.8 + sd) * 4;
+      ctx.beginPath();
+      ctx.moveTo(sd * 58, 2);
+      ctx.quadraticCurveTo(sd * 66 + sw * 0.5, 36, sd * 60 + sw, 70);
+      ctx.stroke();
+      ctx.fillStyle = C.vermilionBright;
+      ctx.beginPath();
+      ctx.arc(sd * 60 + sw, 76, 5, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = '#fff6dc';
+      ctx.beginPath();
+      ctx.arc(sd * 62 + sw * 0.6, 46, 3.4, 0, TAU);
+      ctx.arc(sd * 61 + sw * 0.8, 60, 3, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.restore();
   }
   ctx.restore();
 
@@ -1509,60 +2042,157 @@ function contestScene(ctx: CanvasRenderingContext2D, t: number, alpha: number): 
     });
   }
 
-  // red silk ribbons flying and wrapping the scene
+  // red silk ribbons flying across the pavilion, now settling around the couple
   const silkA = smoothstep(75.45, 75.9, t);
+  const settle = ease.inOutCubic(clamp((t - 76.05) / 0.95));
+  const flutter = (seed: number) => Math.sin(t * 2.3 + seed) * 12;
   if (silkA > 0.01) {
     ctx.save();
     ctx.globalAlpha = silkA;
     ctx.lineCap = 'round';
-    const ribbons: Array<[number, number, number, number, number, number, number]> = [
-      [-40, 232, 480, 70, 1420, 500, 24],
-      [1960, 282, 1480, 96, 540, 640, 20],
-      [-60, 810, 560, 570, 1340, 770, 26],
+    ctx.lineJoin = 'round';
+    // --- background streamers crossing behind the 囍 (slimmer and fading as the knot takes over)
+    const bgA = 1 - settle * 0.72;
+    const streamers: Array<[number, number, number, number, number, number, number]> = [
+      [-60, 330, 420, 120, 900, 520, 15],
+      [1980, 300, 1540, 100, 1060, 560, 13],
+      [-80, 700, 380, 520, 760, 760, 12],
     ];
-    ribbons.forEach(([sx, sy, c1x, c1y, c2x, c2y, w], k) => {
-      const p = ease.outCubic(clamp((t - 75.45 - k * 0.07) / 0.95));
-      const ex = cx + (k % 2 === 0 ? -1 : 1) * (180 - 70 * p);
-      const ey = cy + (k < 2 ? -40 : 80);
-      ctx.strokeStyle = k % 2 ? '#e54f38' : '#bd3028';
-      ctx.lineWidth = w;
-      ctx.beginPath();
-      ctx.moveTo(sx, sy);
-      ctx.bezierCurveTo(lerp(sx, c1x, p), lerp(sy, c1y, p), lerp(sx, c2x, p), lerp(sy, c2y, p), lerp(sx, ex, p), lerp(sy, ey, p));
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,205,140,0.55)';
-      ctx.lineWidth = 4;
-      ctx.stroke();
+    streamers.forEach(([sx, sy, c1x, c1y, c2x, c2y, w], k) => {
+      const p = ease.outCubic(clamp((t - 75.45 - k * 0.07) / 1.0));
+      const ex = cx + (k % 2 === 0 ? -1 : 1) * (250 - 110 * settle);
+      const ey = cy + (k < 2 ? -20 : 86) + flutter(k) * 0.5;
+      // shade stroke, body, highlight
+      ctx.globalAlpha = silkA * bgA;
+      const drawPartial = (col: string, lineW: number, ox: number, oy: number) => {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = lineW;
+        ctx.beginPath();
+        const n = 26;
+        for (let i = 0; i <= n; i++) {
+          const u = (i / n) * p;
+          const q = 1 - u;
+          const xx = q * q * q * sx + 3 * q * q * u * c1x + 3 * q * u * u * c2x + u * u * u * ex;
+          const yy = q * q * q * sy + 3 * q * q * u * c1y + 3 * q * u * u * c2y + u * u * u * ey;
+          if (i === 0) ctx.moveTo(xx + ox, yy + oy);
+          else ctx.lineTo(xx + ox, yy + oy);
+        }
+        ctx.stroke();
+      };
+      drawPartial('rgba(60,10,10,0.5)', w + 4, 3, 5);
+      drawPartial(k % 2 ? '#d94a34' : '#b9342a', w, 0, 0);
+      drawPartial('rgba(255,206,146,0.5)', Math.max(2.5, w * 0.2), -1.5, -2.5);
     });
-    // knot / bow at center on top
-    if (t > 76.3) {
-      const ka = smoothstep(76.3, 76.6, t);
+
+    // --- wedding sash: two ribbons sweep in and tie the couple's hands together
+    const knotX = 992 + Math.sin(t * 2.0) * 3;
+    const knotY = 716 + Math.sin(t * 1.6) * 2.5;
+    const sashA = smoothstep(76.0, 76.6, t);
+    if (sashA > 0.01) {
+      ctx.globalAlpha = silkA * sashA;
+      // helper: thick satin ribbon with darker edge, lighter body, bright highlight
+      const satin = (path: () => void, w: number, light = '#e0523a', body = '#c2362b', dark = '#7c1c1a') => {
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = dark;
+        ctx.lineWidth = w + 6;
+        path();
+        ctx.stroke();
+        ctx.strokeStyle = body;
+        ctx.lineWidth = w;
+        path();
+        ctx.stroke();
+        ctx.strokeStyle = light;
+        ctx.lineWidth = Math.max(3, w * 0.34);
+        path();
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,228,186,0.55)';
+        ctx.lineWidth = Math.max(1.6, w * 0.1);
+        ctx.save();
+        ctx.translate(-w * 0.16, -w * 0.16);
+        path();
+        ctx.stroke();
+        ctx.restore();
+      };
+      const sw1 = flutter(1);
+      const sw2 = flutter(2.4);
+      // left ribbon: from the upper left, dipping under the 囍, into the knot
+      satin(() => {
+        ctx.beginPath();
+        ctx.moveTo(-70, 420 + sw1 * 0.4);
+        ctx.bezierCurveTo(240, 260, 520 + sw1, 640, knotX, knotY);
+      }, 24);
+      // right ribbon: from the upper right, sweeping down into the knot
+      satin(() => {
+        ctx.beginPath();
+        ctx.moveTo(1990, 400 + sw2 * 0.4);
+        ctx.bezierCurveTo(1680, 250, 1400 + sw2, 640, knotX, knotY);
+      }, 22, '#ea5a3e', '#c93b2d');
+      // two tails falling from the knot, fluttering to the right
+      const tailLen = 170 + settle * 130;
+      satin(() => {
+        ctx.beginPath();
+        ctx.moveTo(knotX, knotY);
+        ctx.bezierCurveTo(knotX - 24 + sw1 * 0.3, knotY + tailLen * 0.35, knotX + 30 + sw1, knotY + tailLen * 0.72, knotX - 10 + sw1 * 1.4, knotY + tailLen);
+      }, 19);
+      satin(() => {
+        ctx.beginPath();
+        ctx.moveTo(knotX, knotY);
+        ctx.bezierCurveTo(knotX + 34 + sw2 * 0.3, knotY + tailLen * 0.32, knotX + 86 + sw2, knotY + tailLen * 0.68, knotX + 62 + sw2 * 1.3, knotY + tailLen * 0.96);
+      }, 17, '#ea5a3e', '#c93b2d');
+
+      // --- the bow itself at the wrists
+      const kp = ease.outBack(clamp((t - 76.05) / 0.55));
       ctx.save();
-      ctx.translate(960, 300);
-      ctx.globalAlpha *= ka;
-      ctx.fillStyle = '#d84330';
+      ctx.translate(knotX, knotY);
+      ctx.rotate(-0.06);
+      ctx.scale(kp, kp);
+      glow(ctx, 0, 0, 100, '#ffd27d', 0.36);
+      // two loops
+      for (const sd of [-1, 1]) {
+        ctx.fillStyle = '#c2362b';
+        ctx.beginPath();
+        ctx.ellipse(sd * 48, -6, 50, 28, sd * -0.22, 0, TAU);
+        ctx.fill();
+        ctx.strokeStyle = '#7c1c1a';
+        ctx.lineWidth = 6;
+        ctx.stroke();
+        ctx.strokeStyle = '#e35a40';
+        ctx.lineWidth = 415 - 400;
+        ctx.beginPath();
+        ctx.ellipse(sd * 48, -6, 42, 21, sd * -0.22, 0, TAU);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,218,170,0.5)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(sd * 48, -8, 34, 15, sd * -0.22, Math.PI * 1.05, Math.PI * 1.9);
+        ctx.stroke();
+      }
+      // centre knot
+      ctx.fillStyle = '#a52a23';
       ctx.beginPath();
-      ctx.ellipse(-42, 0, 46, 26, -0.25, 0, TAU);
-      ctx.ellipse(42, 0, 46, 26, 0.25, 0, TAU);
-      ctx.arc(0, 0, 21, 0, TAU);
+      ctx.ellipse(0, 0, 24, 20, 0, 0, TAU);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255,210,140,0.75)';
+      ctx.strokeStyle = '#7c1c1a';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.strokeStyle = '#ffcf88';
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.ellipse(-42, 0, 39, 20, -0.25, 0, TAU);
-      ctx.ellipse(42, 0, 39, 20, 0.25, 0, TAU);
+      ctx.ellipse(0, 0, 16, 13, 0, 0, TAU);
       ctx.stroke();
-      // ribbons hanging
-      ctx.strokeStyle = '#c63a2d';
-      ctx.lineWidth = 15;
-      ctx.lineCap = 'round';
+      ctx.fillStyle = '#ffe2a8';
       ctx.beginPath();
-      ctx.moveTo(-12, 16);
-      ctx.quadraticCurveTo(-84, 92, -54, 176);
-      ctx.moveTo(12, 18);
-      ctx.quadraticCurveTo(92, 102, 56, 194);
-      ctx.stroke();
+      ctx.arc(0, 0, 5, 0, TAU);
+      ctx.fill();
       ctx.restore();
+      // tiny gold sparkles around the bow
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * TAU + t * 0.3;
+        const rr = 64 + Math.sin(t * 3 + i) * 14 + settle * 22;
+        const tw = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 4 + i * 1.7));
+        glow(ctx, knotX + Math.cos(a) * rr * 1.5, knotY + Math.sin(a) * rr * 0.8, 12, '#ffe2a8', 0.5 * tw * sashA);
+      }
     }
     ctx.restore();
   }

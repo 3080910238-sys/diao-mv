@@ -28,6 +28,11 @@ import {
   halo,
   verticalText,
   crowd,
+  pine,
+  steam,
+  embers,
+  auspiciousCloud,
+  mistBand,
 } from '../art/common';
 import { guoJing, yinZhiping, yangKang, motherAndChild } from '../art/figures';
 
@@ -184,19 +189,85 @@ function templeLeft(ctx: CanvasRenderingContext2D, t: number): void {
   // temple gate complex
   const gx = 520;
   const gy = 760;
-  // side halls
+  // side halls (muted ridges so they sit behind the main roof instead of floating as gold bars)
   ctx.save();
-  ctx.globalAlpha = 0.9;
-  roof(ctx, 186, 698, 320, 120, '#0b1a22', { ridge: '#c49c5e', tiles: true });
-  ctx.fillStyle = '#0e1b22';
-  ctx.fillRect(100, 696, 172, 120);
-  roof(ctx, 902, 704, 320, 120, '#0b1a22', { ridge: '#c49c5e', tiles: true });
-  ctx.fillStyle = '#0e1b22';
-  ctx.fillRect(816, 702, 172, 118);
+  ctx.globalAlpha = 0.94;
+  for (const [hx, hy, hw] of [[148, 704, 250], [928, 708, 250]] as Array<[number, number, number]>) {
+    // walls
+    ctx.fillStyle = '#102028';
+    ctx.fillRect(hx - hw * 0.3, hy - 4, hw * 0.6, 150);
+    // lit lattice windows
+    for (const wx of [-hw * 0.13, hw * 0.13]) {
+      glow(ctx, hx + wx, hy + 58, 58, '#f2c070', 0.3);
+      ctx.fillStyle = 'rgba(238,182,98,0.82)';
+      ctx.fillRect(hx + wx - 17, hy + 32, 34, 48);
+      ctx.strokeStyle = 'rgba(24,14,8,0.7)';
+      ctx.lineWidth = 3.5;
+      ctx.strokeRect(hx + wx - 17, hy + 32, 34, 48);
+      ctx.beginPath();
+      ctx.moveTo(hx + wx, hy + 32);
+      ctx.lineTo(hx + wx, hy + 80);
+      ctx.moveTo(hx + wx - 17, hy + 56);
+      ctx.lineTo(hx + wx + 17, hy + 56);
+      ctx.stroke();
+    }
+    roof(ctx, hx, hy, hw, 104, '#0b1a22', { ridge: '#3a3830', tiles: true });
+    // snow-less cool rim on the ridge
+    ctx.strokeStyle = 'rgba(170,208,214,0.22)';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(hx - hw * 0.32, hy - 114);
+    ctx.quadraticCurveTo(hx, hy - 128, hx + hw * 0.32, hy - 114);
+    ctx.stroke();
+  }
   ctx.restore();
-  // main gate wall
-  ctx.fillStyle = '#0a151c';
-  ctx.fillRect(gx - 290, gy - 40, 580, 210);
+  // mist drifting between the halls
+  cloudBand(ctx, 60, 726, 380, 70, '#b8d2cf', 0.22, 11);
+  cloudBand(ctx, 760, 736, 400, 74, '#b8d2cf', 0.2, 15);
+  // main gate wall: warm stone blocks, gold-studded doors, side windows
+  ctx.fillStyle = '#0d1a22';
+  ctx.fillRect(gx - 290, gy - 40, 580, 222);
+  ctx.fillStyle = linear(ctx, 0, gy - 40, 0, gy + 180, [
+    [0, 'rgba(190,214,210,0.1)'],
+    [0.4, 'rgba(0,0,0,0)'],
+    [1, 'rgba(0,0,0,0.35)'],
+  ]);
+  ctx.fillRect(gx - 290, gy - 40, 580, 222);
+  ctx.strokeStyle = 'rgba(160,190,188,0.12)';
+  ctx.lineWidth = 2;
+  for (let r = 0; r < 6; r++) {
+    const yy = gy - 10 + r * 38;
+    ctx.beginPath();
+    ctx.moveTo(gx - 286, yy);
+    ctx.lineTo(gx + 286, yy);
+    for (let c = 0; c < 8; c++) {
+      const xx = gx - 270 + c * 78 + (r % 2) * 38;
+      ctx.moveTo(xx, yy);
+      ctx.lineTo(xx, yy + 38);
+    }
+    ctx.stroke();
+  }
+  // stone base course
+  ctx.fillStyle = '#0a1319';
+  ctx.fillRect(gx - 300, gy + 168, 600, 18);
+  ctx.fillStyle = 'rgba(214,196,150,0.2)';
+  ctx.fillRect(gx - 300, gy + 168, 600, 3);
+  // flanking lattice windows glowing warmly
+  for (const wx of [-226, 226]) {
+    glow(ctx, gx + wx, gy + 78, 84, '#f5c070', 0.3);
+    ctx.fillStyle = 'rgba(240,188,104,0.86)';
+    ctx.fillRect(gx + wx - 30, gy + 42, 60, 76);
+    ctx.strokeStyle = 'rgba(22,12,8,0.75)';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(gx + wx - 30, gy + 42, 60, 76);
+    ctx.beginPath();
+    ctx.moveTo(gx + wx, gy + 42);
+    ctx.lineTo(gx + wx, gy + 118);
+    ctx.moveTo(gx + wx - 30, gy + 80);
+    ctx.lineTo(gx + wx + 30, gy + 80);
+    ctx.stroke();
+  }
   // warm door light
   glow(ctx, gx, gy + 96, 250, '#f8c772', 0.4);
   const doorG = ctx.createLinearGradient(0, gy + 30, 0, gy + 180);
@@ -219,6 +290,24 @@ function templeLeft(ctx: CanvasRenderingContext2D, t: number): void {
   ctx.moveTo(gx - 78, gy + 100);
   ctx.lineTo(gx + 80, gy + 100);
   ctx.stroke();
+  // gilded door studs (门钉) and ring handles
+  ctx.fillStyle = 'rgba(246,208,132,0.82)';
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 2; c++) {
+      for (const sd of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(gx + sd * (20 + c * 24), gy + 40 + r * 34, 4.6, 0, TAU);
+        ctx.fill();
+      }
+    }
+  }
+  ctx.strokeStyle = 'rgba(246,208,132,0.86)';
+  ctx.lineWidth = 4;
+  for (const sd of [-1, 1]) {
+    ctx.beginPath();
+    ctx.arc(gx + sd * 18, gy + 116, 9, 0, TAU);
+    ctx.stroke();
+  }
   // red pillars
   ctx.fillStyle = '#3e1b16';
   for (const px of [-252, -150, 150, 252]) {
@@ -227,11 +316,56 @@ function templeLeft(ctx: CanvasRenderingContext2D, t: number): void {
     ctx.fillRect(gx + px - 18, gy - 24, 6, 186);
     ctx.fillStyle = '#3e1b16';
   }
-  // tiered roofs
-  roof(ctx, gx, gy - 34, 720, 132, '#0a161d', { ridge: '#d2ab6c', tiles: true });
+  // dougong bracket band under the eaves
+  ctx.fillStyle = '#1c2b31';
+  ctx.fillRect(gx - 250, gy - 32, 500, 26);
+  for (let i = -9; i <= 9; i++) {
+    ctx.fillStyle = i % 2 ? '#2a3d43' : '#16252b';
+    ctx.fillRect(gx + i * 27 - 8, gy - 30, 16, 20);
+    ctx.fillStyle = 'rgba(226,196,136,0.42)';
+    ctx.fillRect(gx + i * 27 - 8, gy - 30, 16, 3.5);
+  }
+  // tiered roofs: only the upper roof carries a gilded ridge
+  roof(ctx, gx, gy - 34, 720, 132, '#0a161d', { ridge: '#25353d', tiles: true });
   ctx.fillStyle = '#0b141a';
   ctx.fillRect(gx - 220, gy - 154, 440, 64);
+  ctx.strokeStyle = 'rgba(160,196,202,0.14)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 5; i++) {
+    ctx.beginPath();
+    ctx.moveTo(gx - 200, gy - 140 + i * 11);
+    ctx.lineTo(gx + 200, gy - 140 + i * 11);
+    ctx.stroke();
+  }
   roof(ctx, gx, gy - 148, 530, 118, '#0b1820', { ridge: '#d6b072', tiles: true, curve: 0.32 });
+  // hanging lanterns under the upper eave
+  for (const lx of [gx - 196, gx + 196]) {
+    const sw = Math.sin(t * 1.4 + lx) * 0.05;
+    ctx.save();
+    ctx.translate(lx, gy - 150);
+    ctx.rotate(sw);
+    glow(ctx, 0, 44, 84, '#ffbd63', 0.5);
+    ctx.strokeStyle = '#1a120c';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, 22);
+    ctx.stroke();
+    ctx.fillStyle = linear(ctx, -14, 0, 14, 0, [[0, '#ffd489'], [0.5, '#eb9f48'], [1, '#b05e28']]);
+    ctx.beginPath();
+    ctx.ellipse(0, 44, 17, 24, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#6f2a1b';
+    ctx.fillRect(-10, 18, 20, 5);
+    ctx.fillRect(-10, 65, 20, 5);
+    ctx.strokeStyle = '#c23d2c';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, 70);
+    ctx.lineTo(sw * 60, 92);
+    ctx.stroke();
+    ctx.restore();
+  }
   // plaque
   ctx.fillStyle = '#10191d';
   ctx.strokeStyle = '#d3ae6f';
@@ -249,25 +383,33 @@ function templeLeft(ctx: CanvasRenderingContext2D, t: number): void {
     ctx.fillStyle = 'rgba(235,212,170,0.16)';
     ctx.fillRect(gx - 330 - i * 26, gy + 168 + i * 18, 660 + i * 52, 2.5);
   }
-  // pines at sides
-  for (const side of [-1, 1]) {
-    ctx.save();
-    ctx.translate(gx + side * 470, gy + 170);
-    ctx.fillStyle = '#07141a';
+  // ancient pines at the sides (ink-pad crowns with moonlit edges)
+  pine(ctx, gx - 440, gy + 96, 1.36, '#07141a', { seed: 5, lean: 0.22, highlight: 'rgba(214,226,196,0.32)' });
+  pine(ctx, gx + 448, gy + 100, 1.42, '#07141a', { seed: 9, lean: -0.2, highlight: 'rgba(214,226,196,0.32)' });
+  pine(ctx, gx - 566, gy + 110, 1.0, '#081a21', { seed: 13, lean: 0.1, alpha: 0.86, highlight: 'rgba(190,214,206,0.26)' });
+  pine(ctx, gx + 578, gy + 108, 0.96, '#081a21', { seed: 17, lean: -0.1, alpha: 0.86, highlight: 'rgba(190,214,206,0.26)' });
+  // tattered sect banners on poles beside the stairs
+  for (const [bx, by, bw, bh, sd] of [[gx - 450, gy + 170, 58, 190, -1], [gx + 450, gy + 170, 58, 190, 1]] as Array<[number, number, number, number, number]>) {
+    ctx.strokeStyle = '#1a1710';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(side * -12, 0);
-    ctx.quadraticCurveTo(side * -26, -180, side * 8, -340);
-    ctx.lineTo(side * 24, 0);
+    ctx.moveTo(bx, by + 26);
+    ctx.lineTo(bx + sd * 8, by - bh);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(150,48,36,0.86)';
+    ctx.beginPath();
+    ctx.moveTo(bx + sd * 8, by - bh + 8);
+    ctx.lineTo(bx + sd * (8 + bw), by - bh + 22 + Math.sin(t * 2 + sd) * 5);
+    ctx.lineTo(bx + sd * (8 + bw - 6), by - bh + 78 + Math.sin(t * 2.4 + sd) * 7);
+    ctx.lineTo(bx + sd * (8 + bw), by - bh + 128 + Math.sin(t * 2.2 + 1 + sd) * 6);
+    ctx.lineTo(bx + sd * 8, by - bh + 112);
     ctx.closePath();
     ctx.fill();
-    for (let k = 0; k < 4; k++) {
-      const py = -120 - k * 68;
-      ctx.beginPath();
-      ctx.ellipse(side * (k % 2 ? -46 : -38), py, 120 - k * 14, 26, side * -0.18, 0, TAU);
-      ctx.ellipse(side * (k % 2 ? 46 : 34), py + 18, 110 - k * 12, 22, side * 0.15, 0, TAU);
-      ctx.fill();
-    }
-    ctx.restore();
+    ctx.fillStyle = 'rgba(242,214,160,0.8)';
+    ctx.font = font(30, 700, FONT.serif);
+    ctx.textAlign = 'center';
+    ctx.fillText('道', bx + sd * (8 + bw * 0.48), by - bh + 70);
   }
 
   // golden canopy of sect protection
@@ -327,16 +469,52 @@ function templeLeft(ctx: CanvasRenderingContext2D, t: number): void {
     rim: '#fff3d6',
     rimAlpha: 0.82,
   });
-  // incense
-  ctx.strokeStyle = 'rgba(238,229,209,0.24)';
-  ctx.lineWidth = 8;
-  ctx.lineCap = 'round';
-  for (let i = 0; i < 2; i++) {
-    const sx = 300 + i * 440;
+  // bronze incense burner with rising smoke in front of the gate
+  ctx.save();
+  ctx.translate(gx, gy + 196);
+  ctx.fillStyle = '#1d1a14';
+  ctx.beginPath();
+  ctx.roundRect(-44, -36, 88, 26, 10);
+  ctx.fill();
+  ctx.fillStyle = '#3a2f1d';
+  ctx.beginPath();
+  ctx.ellipse(0, -10, 34, 26, 0, 0, Math.PI);
+  ctx.fill();
+  ctx.fillRect(-40, -16, 80, 8);
+  ctx.strokeStyle = '#8d6c34';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-38, -15);
+  ctx.lineTo(38, -15);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,180,90,0.8)';
+  ctx.beginPath();
+  ctx.ellipse(0, -16, 20, 4, 0, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+  steam(ctx, gx - 12, gy + 162, 150, t, 3, 0.34, '#eef0e4', 3);
+  steam(ctx, gx + 16, gy + 164, 120, t + 2, 2, 0.26, '#eef0e4', 7);
+  // cranes gliding around the upper storey
+  for (let i = 0; i < 4; i++) {
+    const cx0 = gx - 260 + i * 170 + Math.sin(t * 0.3 + i) * 40;
+    const cy0 = 210 + (i % 2) * 46 + Math.cos(t * 0.4 + i * 1.4) * 16;
+    ctx.save();
+    ctx.translate(cx0, cy0);
+    ctx.rotate(-0.12 + Math.sin(t * 0.5 + i) * 0.08);
+    const fw = Math.sin(t * 3 + i * 1.3) * 8;
+    ctx.strokeStyle = 'rgba(244,244,232,0.86)';
+    ctx.lineWidth = 4.4;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(sx, 690);
-    ctx.bezierCurveTo(sx - 26, 610, sx + 30, 540 + Math.sin(t + i) * 20, sx + Math.sin(t * 1.4 + i) * 24, 450);
+    ctx.moveTo(-22, -fw);
+    ctx.quadraticCurveTo(-8, -6, 0, 0);
+    ctx.quadraticCurveTo(8, -6, 22, -fw);
     ctx.stroke();
+    ctx.fillStyle = C.vermilion;
+    ctx.beginPath();
+    ctx.arc(0, -3, 2.6, 0, TAU);
+    ctx.fill();
+    ctx.restore();
   }
   // star flecks / tiny cranes
   for (let i = 0; i < 9; i++) {
@@ -367,19 +545,112 @@ function palaceLeft(ctx: CanvasRenderingContext2D, t: number): void {
   ]);
   goldGlowBackdrop(ctx, t);
 
-  // palace roofs at back
+  // palace roofs at back (muted ridges on the lower tiers; gold only on the top roof)
   ctx.save();
-  ctx.globalAlpha = 0.9;
-  roof(ctx, 520, 560, 900, 150, '#2e0f0c', { ridge: '#efc376', tiles: true, curve: 0.34 });
+  ctx.globalAlpha = 0.92;
+  roof(ctx, 520, 560, 920, 150, '#2e0f0c', { ridge: '#5a2a1c', tiles: true, curve: 0.34 });
   ctx.fillStyle = '#3b110d';
   ctx.fillRect(140, 558, 760, 260);
-  roof(ctx, 130, 620, 360, 120, '#2b0d0b', { ridge: '#e8ba6c', tiles: true });
-  roof(ctx, 910, 636, 370, 124, '#2b0d0b', { ridge: '#e8ba6c', tiles: true });
-  // upper tower roof
-  roof(ctx, 520, 404, 460, 104, '#35100d', { ridge: '#f2c881', tiles: true, curve: 0.34 });
+  roof(ctx, 120, 626, 320, 112, '#2b0d0b', { ridge: '#4a1f15', tiles: true });
+  roof(ctx, 920, 634, 330, 116, '#2b0d0b', { ridge: '#4a1f15', tiles: true });
+  ctx.fillStyle = 'rgba(255,210,140,0.14)';
+  ctx.fillRect(140, 558, 760, 4);
+  // upper tower + glowing lattice band
+  roof(ctx, 520, 404, 480, 108, '#35100d', { ridge: '#f2c881', tiles: true, curve: 0.34 });
   ctx.fillStyle = '#42140f';
-  ctx.fillRect(360, 404, 320, 100);
+  ctx.fillRect(360, 404, 320, 104);
+  for (let i = 0; i < 7; i++) {
+    const wx = 388 + i * 44;
+    glow(ctx, wx, 456, 34, '#ffc470', 0.3);
+    ctx.fillStyle = 'rgba(248,190,100,0.8)';
+    ctx.beginPath();
+    ctx.roundRect(wx - 12, 434, 24, 44, 12);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(40,14,8,0.7)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(wx, 436);
+    ctx.lineTo(wx, 476);
+    ctx.moveTo(wx - 12, 456);
+    ctx.lineTo(wx + 12, 456);
+    ctx.stroke();
+  }
   ctx.restore();
+  // golden folding screen behind the prince: three crimson panels with auspicious clouds
+  ctx.save();
+  ctx.translate(520, 560);
+  for (const [sx, sw, sa] of [[-232, 148, -0.035], [0, 160, 0], [236, 148, 0.035]] as Array<[number, number, number]>) {
+    ctx.save();
+    ctx.translate(sx, 0);
+    ctx.rotate(sa);
+    ctx.fillStyle = '#3d0f0d';
+    ctx.beginPath();
+    ctx.roundRect(-sw / 2, -168, sw, 300, 8);
+    ctx.fill();
+    ctx.fillStyle = linear(ctx, 0, -168, 0, 132, [
+      [0, 'rgba(148,40,26,0.92)'],
+      [0.5, 'rgba(98,24,18,0.94)'],
+      [1, 'rgba(52,12,10,0.96)'],
+    ]);
+    ctx.beginPath();
+    ctx.roundRect(-sw / 2 + 9, -159, sw - 18, 282, 5);
+    ctx.fill();
+    // inner gold frame
+    ctx.strokeStyle = 'rgba(236,188,104,0.72)';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.roundRect(-sw / 2 + 15, -153, sw - 30, 270, 4);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(236,188,104,0.32)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.roundRect(-sw / 2 + 22, -146, sw - 44, 256, 3);
+    ctx.stroke();
+    // cloud motif
+    auspiciousCloud(ctx, 0, -42, 0.86, 'rgba(236,190,108,0.82)', 0.9);
+    auspiciousCloud(ctx, -4, 66, 0.66, 'rgba(236,190,108,0.5)', 0.86, true);
+    ctx.restore();
+  }
+  ctx.restore();
+  // swags of crimson silk along the top with gold tassels
+  for (let i = 0; i < 5; i++) {
+    const x0 = -40 + i * 246;
+    ctx.fillStyle = 'rgba(122,32,23,0.92)';
+    ctx.beginPath();
+    ctx.moveTo(x0, 0);
+    ctx.lineTo(x0 + 250, 0);
+    ctx.quadraticCurveTo(x0 + 188, 116, x0 + 124, 120);
+    ctx.quadraticCurveTo(x0 + 58, 112, x0, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(242,198,120,0.6)';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(x0 + 8, 8);
+    ctx.quadraticCurveTo(x0 + 62, 104, x0 + 124, 112);
+    ctx.quadraticCurveTo(x0 + 186, 108, x0 + 242, 8);
+    ctx.stroke();
+    // central tassel
+    const sw = Math.sin(t * 1.3 + i) * 4;
+    ctx.strokeStyle = C.goldBright;
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(x0 + 124, 118);
+    ctx.lineTo(x0 + 124 + sw, 162);
+    ctx.stroke();
+    ctx.fillStyle = C.gold;
+    ctx.beginPath();
+    ctx.arc(x0 + 124, 122, 8, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = C.vermilionBright;
+    ctx.lineWidth = 3;
+    for (let k = -1; k <= 1; k++) {
+      ctx.beginPath();
+      ctx.moveTo(x0 + 124 + k * 3, 162);
+      ctx.lineTo(x0 + 124 + k * 6 + sw, 196);
+      ctx.stroke();
+    }
+  }
 
   // red pillars
   const pillars = [120, 300, 760, 940, 1058];
@@ -424,6 +695,41 @@ function palaceLeft(ctx: CanvasRenderingContext2D, t: number): void {
   }
   // golden floor sheen
   glow(ctx, 620, 880, 380, '#ffd085', 0.3);
+  // crimson carpet runner with gold border and cloud pattern
+  ctx.fillStyle = linear(ctx, 0, 856, 0, 1080, [
+    [0, '#8f2a1e'],
+    [0.5, '#671a14'],
+    [1, '#3a0d0b'],
+  ]);
+  ctx.beginPath();
+  ctx.moveTo(380, 852);
+  ctx.lineTo(900, 852);
+  ctx.lineTo(1180, 1080);
+  ctx.lineTo(120, 1080);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = rgba(C.goldBright, 0.7);
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(392, 856);
+  ctx.lineTo(888, 856);
+  ctx.lineTo(1150, 1076);
+  ctx.moveTo(150, 1076);
+  ctx.lineTo(405, 860);
+  ctx.stroke();
+  ctx.strokeStyle = rgba(C.goldPale, 0.34);
+  ctx.lineWidth = 2.4;
+  for (let r = 0; r < 4; r++) {
+    const t0 = r / 4;
+    const yy = lerp(876, 1030, t0);
+    const half = lerp(210, 400, t0);
+    const cxr = lerp(640, 650, t0);
+    for (let k = -3; k <= 3; k++) {
+      ctx.beginPath();
+      ctx.arc(cxr + k * half * 0.28, yy, 14 + r * 4, Math.PI * 0.1, Math.PI * 0.9);
+      ctx.stroke();
+    }
+  }
 
   // hanging lanterns
   for (let i = 0; i < 5; i++) {
@@ -455,125 +761,381 @@ function palaceLeft(ctx: CanvasRenderingContext2D, t: number): void {
     ctx.stroke();
   }
 
-  // sumptuous table at left with gold and fruit
-  ctx.fillStyle = '#280d09';
+  // sumptuous lacquer table at left: wine, roast, fruit and gold ingots
+  // table shadow + top
+  ctx.fillStyle = 'rgba(10,4,3,0.5)';
   ctx.beginPath();
-  ctx.roundRect(150, 742, 380, 34, 10);
+  ctx.ellipse(340, 884, 230, 24, 0, 0, TAU);
   ctx.fill();
-  ctx.fillStyle = '#6c1d12';
-  ctx.fillRect(190, 776, 26, 96);
-  ctx.fillRect(470, 776, 26, 96);
-  for (let i = 0; i < 5; i++) {
-    const px = 200 + i * 68;
-    glow(ctx, px, 728, 52, '#ffd582', 0.28);
-    if (i % 2 === 0) {
-      // gold ingot
-      ctx.fillStyle = '#f1c466';
-      ctx.beginPath();
-      ctx.ellipse(px, 728, 28, 15, 0, 0, TAU);
-      ctx.fill();
-      ctx.fillStyle = '#fff0bf';
-      ctx.beginPath();
-      ctx.ellipse(px - 5, 724, 15, 7, 0, 0, TAU);
-      ctx.fill();
-      ctx.strokeStyle = '#8e5a1c';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.ellipse(px, 728, 28, 15, 0, 0, Math.PI);
-      ctx.stroke();
-    } else {
-      // fruit bowl
-      ctx.fillStyle = '#d6a24a';
-      ctx.beginPath();
-      ctx.ellipse(px, 736, 32, 14, 0, 0, TAU);
-      ctx.fill();
-      for (let k = 0; k < 3; k++) {
-        ctx.fillStyle = k === 1 ? '#c43e2c' : '#e9b758';
-        ctx.beginPath();
-        ctx.arc(px - 13 + k * 13, 722 - (k === 1 ? 6 : 0), 10, 0, TAU);
-        ctx.fill();
-      }
-    }
+  ctx.fillStyle = '#2a0c08';
+  ctx.beginPath();
+  ctx.roundRect(140, 744, 400, 24, 8);
+  ctx.fill();
+  ctx.fillStyle = linear(ctx, 0, 768, 0, 796, [[0, '#7e2416'], [1, '#3a100b']]);
+  ctx.beginPath();
+  ctx.roundRect(150, 764, 380, 26, 5);
+  ctx.fill();
+  ctx.strokeStyle = rgba(C.goldBright, 0.72);
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(154, 766);
+  ctx.lineTo(526, 766);
+  ctx.stroke();
+  // red silk runner draped over the front
+  ctx.fillStyle = '#a02c20';
+  ctx.beginPath();
+  ctx.moveTo(200, 766);
+  ctx.lineTo(480, 766);
+  ctx.lineTo(466, 838);
+  ctx.lineTo(360, 856);
+  ctx.lineTo(252, 836);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = rgba(C.goldPale, 0.62);
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(254, 836);
+  ctx.lineTo(360, 854);
+  ctx.lineTo(464, 838);
+  ctx.stroke();
+  // legs
+  ctx.fillStyle = '#330d09';
+  ctx.fillRect(184, 786, 22, 86);
+  ctx.fillRect(478, 786, 22, 86);
+  ctx.fillStyle = rgba(C.goldBright, 0.6);
+  ctx.fillRect(182, 866, 26, 8);
+  ctx.fillRect(476, 866, 26, 8);
+  // dishes: roast platter, fruit bowl, wine jug, ingots
+  // roast
+  ctx.fillStyle = '#e8d3ac';
+  ctx.beginPath();
+  ctx.ellipse(222, 736, 44, 12, 0, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = '#9a4620';
+  ctx.beginPath();
+  ctx.ellipse(222, 730, 31, 12, 0, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,198,120,0.55)';
+  ctx.beginPath();
+  ctx.ellipse(214, 726, 15, 5, -0.1, 0, TAU);
+  ctx.fill();
+  // fruit bowl
+  ctx.fillStyle = '#c9973f';
+  ctx.beginPath();
+  ctx.ellipse(322, 738, 36, 12, 0, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = '#8a5a20';
+  ctx.beginPath();
+  ctx.ellipse(322, 736, 26, 7, 0, 0, TAU);
+  ctx.fill();
+  for (const [fx, fy, fr, fc] of [[308, 724, 11, '#c8422e'], [322, 718, 11, '#e7b04c'], [336, 725, 10, '#c8422e'], [317, 728, 9, '#d99a3c'], [328, 728, 9, '#a8382a']] as Array<[number, number, number, string]>) {
+    ctx.fillStyle = fc;
+    ctx.beginPath();
+    ctx.arc(fx, fy, fr, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,238,200,0.5)';
+    ctx.beginPath();
+    ctx.arc(fx - fr * 0.3, fy - fr * 0.35, fr * 0.28, 0, TAU);
+    ctx.fill();
   }
+  // wine jug with gold pattern
+  ctx.fillStyle = '#4e1f12';
+  ctx.beginPath();
+  ctx.ellipse(406, 726, 23, 24, 0, 0, TAU);
+  ctx.fill();
+  ctx.fillRect(398, 676, 16, 36);
+  ctx.beginPath();
+  ctx.ellipse(406, 674, 13, 6, 0, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = '#4e1f12';
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.arc(428, 720, 13, -1.2, 1.2);
+  ctx.stroke();
+  ctx.strokeStyle = rgba(C.goldBright, 0.7);
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.ellipse(406, 724, 20, 7, 0, 0.1, Math.PI - 0.1);
+  ctx.stroke();
+  ctx.fillStyle = rgba(C.goldBright, 0.8);
+  ctx.beginPath();
+  ctx.arc(406, 740, 4.5, 0, TAU);
+  ctx.fill();
+  // stacked gold ingots (yuanbao) on the right end
+  const ingot = (ix: number, iy: number, is: number) => {
+    ctx.save();
+    ctx.translate(ix, iy);
+    ctx.scale(is, is);
+    glow(ctx, 0, -6, 44, '#ffd582', 0.3);
+    ctx.fillStyle = linear(ctx, 0, -14, 0, 12, [[0, '#ffe7a8'], [0.55, '#e0b155'], [1, '#9c6a29']]);
+    ctx.beginPath();
+    ctx.moveTo(-26, -4);
+    ctx.quadraticCurveTo(-20, 12, 0, 12);
+    ctx.quadraticCurveTo(20, 12, 26, -4);
+    ctx.quadraticCurveTo(14, -8, 8, -8);
+    ctx.quadraticCurveTo(0, -16, -8, -8);
+    ctx.quadraticCurveTo(-14, -8, -26, -4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,248,214,0.7)';
+    ctx.beginPath();
+    ctx.ellipse(-2, -6, 9, 4, 0, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(120,72,22,0.6)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-24, -3);
+    ctx.quadraticCurveTo(-16, 10, 0, 10);
+    ctx.quadraticCurveTo(16, 10, 24, -3);
+    ctx.stroke();
+    ctx.restore();
+  };
+  ingot(478, 734, 0.92);
+  ingot(500, 758, 0.74);
+  ingot(456, 744, 0.66);
 
-  // golden cradle with baby (born with a silver spoon)
+  // golden cradle with the newborn (born with a silver spoon)
   ctx.save();
-  ctx.translate(392, 872);
-  // rockers
-  ctx.strokeStyle = C.gold;
-  ctx.lineWidth = 10;
+  ctx.translate(366, 880);
+  glow(ctx, 0, -40, 220, '#ffe1a0', 0.34);
+  // soft shadow beneath
+  ctx.fillStyle = 'rgba(10,4,3,0.5)';
+  ctx.beginPath();
+  ctx.ellipse(0, 34, 150, 22, 0, 0, TAU);
+  ctx.fill();
+  // treasure piled around the cradle: ingots & coins
+  const ingot2 = (ix: number, iy: number, is: number) => {
+    ctx.save();
+    ctx.translate(ix, iy);
+    ctx.scale(is, is);
+    ctx.fillStyle = linear(ctx, 0, -14, 0, 12, [[0, '#ffe7a8'], [0.55, '#e0b155'], [1, '#96632a']]);
+    ctx.beginPath();
+    ctx.moveTo(-26, -4);
+    ctx.quadraticCurveTo(-20, 12, 0, 12);
+    ctx.quadraticCurveTo(20, 12, 26, -4);
+    ctx.quadraticCurveTo(14, -8, 8, -8);
+    ctx.quadraticCurveTo(0, -16, -8, -8);
+    ctx.quadraticCurveTo(-14, -8, -26, -4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,248,214,0.7)';
+    ctx.beginPath();
+    ctx.ellipse(-2, -6, 9, 4, 0, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  };
+  ingot2(-122, 26, 0.9);
+  ingot2(-96, 36, 0.7);
+  ingot2(118, 28, 0.94);
+  ingot2(140, 40, 0.68);
+  ingot2(92, 40, 0.72);
+  // scattered coins
+  for (const [cx, cy, cr] of [[-62, 40, 12], [-40, 46, 9], [64, 44, 11], [40, 48, 8], [-142, 42, 9]] as Array<[number, number, number]>) {
+    ctx.fillStyle = '#d8a64a';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, cr, cr * 0.5, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#7d5320';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, cr * 0.34, cr * 0.18, 0, 0, TAU);
+    ctx.fill();
+  }
+  // rockers (two curved gold arcs)
+  ctx.strokeStyle = '#8d5c22';
+  ctx.lineWidth = 12;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.arc(0, 16, 92, 0.18, Math.PI - 0.18);
+  ctx.arc(0, 20, 116, 0.22, Math.PI - 0.22);
   ctx.stroke();
-  // cradle body
-  const cg = ctx.createLinearGradient(-100, -70, 100, 20);
-  cg.addColorStop(0, '#f6d88f');
-  cg.addColorStop(0.5, '#c1872e');
-  cg.addColorStop(1, '#7d4b17');
+  ctx.strokeStyle = linear(ctx, -110, 0, 110, 0, [[0, '#ffe7a6'], [0.5, '#d9a44a'], [1, '#8d5c22']]);
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.arc(0, 20, 116, 0.24, Math.PI - 0.24);
+  ctx.stroke();
+  // cradle body: a golden boat
+  const cg = ctx.createLinearGradient(-110, -56, 96, 26);
+  cg.addColorStop(0, '#fff0bd');
+  cg.addColorStop(0.35, '#e7bb66');
+  cg.addColorStop(0.72, '#b27e30');
+  cg.addColorStop(1, '#74461a');
   ctx.fillStyle = cg;
   ctx.beginPath();
-  ctx.moveTo(-104, -66);
-  ctx.quadraticCurveTo(0, -92, 104, -66);
-  ctx.quadraticCurveTo(78, 12, 0, 18);
-  ctx.quadraticCurveTo(-78, 12, -104, -66);
+  ctx.moveTo(-110, -58);
+  ctx.quadraticCurveTo(-98, 6, -42, 22);
+  ctx.quadraticCurveTo(0, 30, 44, 22);
+  ctx.quadraticCurveTo(100, 6, 110, -58);
+  ctx.quadraticCurveTo(0, -84, -110, -58);
   ctx.closePath();
   ctx.fill();
-  // hood
+  // body shading & embossed pattern
+  ctx.save();
   ctx.beginPath();
-  ctx.arc(-76, -54, 60, Math.PI * 0.5, Math.PI * 1.5);
-  ctx.quadraticCurveTo(-18, -118, 20, -64);
+  ctx.moveTo(-110, -58);
+  ctx.quadraticCurveTo(-98, 6, -42, 22);
+  ctx.quadraticCurveTo(0, 30, 44, 22);
+  ctx.quadraticCurveTo(100, 6, 110, -58);
+  ctx.quadraticCurveTo(0, -84, -110, -58);
   ctx.closePath();
-  ctx.fillStyle = '#b07a2b';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(255,236,184,0.7)';
-  ctx.lineWidth = 4;
+  ctx.clip();
+  ctx.fillStyle = 'rgba(70,32,8,0.24)';
+  ctx.fillRect(20, -80, 110, 120);
+  // gold wave bands
+  ctx.strokeStyle = 'rgba(255,240,196,0.72)';
+  ctx.lineWidth = 3.4;
   ctx.beginPath();
-  ctx.arc(-76, -54, 42, Math.PI * 0.55, Math.PI * 1.45);
+  ctx.moveTo(-104, -22);
+  ctx.quadraticCurveTo(0, -38, 104, -22);
   ctx.stroke();
-  // baby
-  ctx.fillStyle = '#f0d2b3';
+  ctx.strokeStyle = 'rgba(255,240,196,0.4)';
+  ctx.lineWidth = 2.4;
+  for (let i = 0; i < 6; i++) {
+    const px = -78 + i * 32;
+    ctx.beginPath();
+    ctx.arc(px, -6, 12, Math.PI * 0.12, Math.PI * 0.88);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // hood: scalloped golden fan on the left with a crimson lining
+  ctx.fillStyle = '#8e2a1e';
   ctx.beginPath();
-  ctx.arc(-42, -62, 22, 0, TAU);
-  ctx.fill();
-  ctx.fillStyle = '#1a1211';
-  ctx.beginPath();
-  ctx.arc(-44, -72, 21, Math.PI, TAU);
-  ctx.fill();
-  ctx.strokeStyle = '#40261d';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.moveTo(-52, -60);
-  ctx.quadraticCurveTo(-46, -57, -41, -60);
-  ctx.stroke();
-  // silk blanket
-  ctx.fillStyle = '#a62d22';
-  ctx.beginPath();
-  ctx.moveTo(-22, -58);
-  ctx.quadraticCurveTo(40, -70, 84, -50);
-  ctx.quadraticCurveTo(60, 0, -2, 2);
-  ctx.quadraticCurveTo(-14, -24, -22, -58);
+  ctx.moveTo(-112, -52);
+  ctx.quadraticCurveTo(-132, -118, -76, -148);
+  ctx.quadraticCurveTo(-34, -142, -16, -72);
+  ctx.quadraticCurveTo(-60, -66, -74, -48);
   ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = 'rgba(245,206,128,0.75)';
+  // outer gold shell of the hood
+  ctx.fillStyle = linear(ctx, -140, -140, -14, -54, [[0, '#ffe9ad'], [0.5, '#d7a550'], [1, '#986327']]);
+  ctx.beginPath();
+  ctx.moveTo(-128, -46);
+  ctx.quadraticCurveTo(-156, -124, -80, -158);
+  ctx.quadraticCurveTo(-26, -146, -8, -84);
+  ctx.quadraticCurveTo(-24, -92, -40, -84);
+  ctx.quadraticCurveTo(-70, -112, -98, -84);
+  ctx.quadraticCurveTo(-104, -62, -128, -46);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,246,214,0.62)';
+  ctx.lineWidth = 3.4;
+  ctx.beginPath();
+  ctx.moveTo(-126, -58);
+  ctx.quadraticCurveTo(-144, -122, -82, -152);
+  ctx.stroke();
+  // hood ribs
+  ctx.strokeStyle = 'rgba(112,68,22,0.45)';
+  ctx.lineWidth = 2.2;
+  for (let i = 0; i < 4; i++) {
+    ctx.beginPath();
+    ctx.moveTo(-118 + i * 16, -64);
+    ctx.quadraticCurveTo(-136 + i * 22, -112, -92 + i * 20, -152);
+    ctx.stroke();
+  }
+  ctx.fillStyle = C.goldBright;
+  ctx.beginPath();
+  ctx.arc(-80, -156, 7, 0, TAU);
+  ctx.fill();
+  // baby: head on a little silk pillow + swaddled body
+  ctx.fillStyle = '#f3e3c8';
+  ctx.beginPath();
+  ctx.ellipse(-46, -64, 30, 15, -0.1, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = '#f2cfae';
+  ctx.beginPath();
+  ctx.arc(-52, -74, 24, 0, TAU);
+  ctx.fill();
+  // baby hair tuft + closed eyes + tiny mouth + blush
+  ctx.fillStyle = '#241713';
+  ctx.beginPath();
+  ctx.arc(-54, -90, 18, Math.PI * 1.02, Math.PI * 1.98);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(-56, -104, 6, 5, -0.3, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = '#3d271d';
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-62, -74);
+  ctx.quadraticCurveTo(-57, -71, -52, -74);
+  ctx.moveTo(-46, -74);
+  ctx.quadraticCurveTo(-42, -71, -38, -74);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(228,120,102,0.4)';
+  ctx.beginPath();
+  ctx.ellipse(-36, -64, 8, 5.4, 0, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(120,64,48,0.7)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-58, -60);
+  ctx.quadraticCurveTo(-54, -56.4, -48, -59);
+  ctx.stroke();
+  // crimson silk blanket with gold clouds
+  const bg = ctx.createLinearGradient(-36, -70, 98, -26);
+  bg.addColorStop(0, '#c63c2a');
+  bg.addColorStop(0.5, '#9b2b1f');
+  bg.addColorStop(1, '#641812');
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.moveTo(-34, -68);
+  ctx.quadraticCurveTo(20, -92, 86, -62);
+  ctx.quadraticCurveTo(82, -26, 44, -8);
+  ctx.quadraticCurveTo(0, 4, -30, -20);
+  ctx.quadraticCurveTo(-44, -44, -34, -68);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = rgba(C.goldBright, 0.78);
+  ctx.lineWidth = 3.4;
+  ctx.beginPath();
+  ctx.moveTo(-30, -44);
+  ctx.quadraticCurveTo(20, -58, 74, -42);
+  ctx.stroke();
+  ctx.strokeStyle = rgba(C.goldPale, 0.5);
+  ctx.lineWidth = 2.2;
+  for (const [cx, cy, cr] of [[0, -34, 9], [30, -38, 8], [56, -34, 7]] as Array<[number, number, number]>) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, cr, Math.PI * 0.05, Math.PI * 0.95);
+    ctx.stroke();
+  }
+  // dangling jade pendant mobile from a curved gold arm
+  ctx.strokeStyle = C.goldDark;
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(96, -60);
+  ctx.quadraticCurveTo(112, -112, 62, -122);
+  ctx.stroke();
+  ctx.strokeStyle = C.goldBright;
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(-14, -42);
-  ctx.quadraticCurveTo(34, -48, 66, -36);
+  ctx.moveTo(96, -62);
+  ctx.quadraticCurveTo(110, -110, 62, -121);
   ctx.stroke();
-  // glow / halo around cradle
-  glow(ctx, 0, -34, 170, '#ffe4a2', 0.3);
-  // dangling jade pendant toy
-  ctx.strokeStyle = 'rgba(245,222,172,0.68)';
-  ctx.lineWidth = 3;
+  const mobX = 62 + Math.sin(t * 1.8) * 10;
+  ctx.strokeStyle = 'rgba(245,222,172,0.72)';
+  ctx.lineWidth = 2.6;
   ctx.beginPath();
-  ctx.moveTo(28, -100);
-  ctx.lineTo(28 + Math.sin(t * 1.8) * 8, -64);
+  ctx.moveTo(62, -120);
+  ctx.lineTo(mobX, -86);
   ctx.stroke();
   ctx.fillStyle = '#8dcbb9';
   ctx.beginPath();
-  ctx.arc(28 + Math.sin(t * 1.8) * 8, -56, 9, 0, TAU);
+  ctx.arc(mobX, -78, 10, 0, TAU);
   ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.beginPath();
+  ctx.arc(mobX - 3, -81, 3.2, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = C.goldBright;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(mobX, -78, 10, 0, TAU);
+  ctx.stroke();
+  ctx.strokeStyle = C.vermilionBright;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(mobX, -68);
+  ctx.lineTo(mobX + Math.sin(t * 2.1) * 4, -50);
+  ctx.stroke();
   ctx.restore();
 
   // bowing servants (right)

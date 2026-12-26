@@ -119,44 +119,86 @@ function willow(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, 
   ctx.translate(x, y);
   ctx.scale(s, s);
   ctx.globalAlpha *= alpha;
-  ctx.strokeStyle = '#1e2f2c';
   ctx.lineCap = 'round';
-  ctx.lineWidth = 13;
+  ctx.lineJoin = 'round';
+
+  // leaning trunk with a little twist
+  ctx.strokeStyle = '#1c2a26';
+  ctx.lineWidth = 16;
   ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.bezierCurveTo(-10, -88, 26, -158, 42, -228);
+  ctx.moveTo(0, 6);
+  ctx.bezierCurveTo(-12, -46, 22, -78, 20, -120);
   ctx.stroke();
-  ctx.lineWidth = 7;
-  const branches: Array<[number, number, number, number, number, number]> = [
-    [34, -200, -84, -274, -182, -238],
-    [38, -216, 132, -304, 232, -250],
-    [22, -174, 78, -252, 160, -238],
-    [-4, -128, -96, -188, -156, -178],
+  ctx.strokeStyle = 'rgba(126,160,128,0.24)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-5, 0);
+  ctx.bezierCurveTo(-16, -46, 16, -78, 16, -118);
+  ctx.stroke();
+
+  // main boughs as cubic beziers: [P1, P2, P3] from the crown base (18,-112)
+  const baseX = 18;
+  const baseY = -112;
+  const boughs: Array<[number, number, number, number, number, number]> = [
+    [-46, -190, -136, -232, -206, -204],
+    [58, -196, 152, -240, 232, -196],
+    [22, -186, 76, -250, 152, -252],
+    [-44, -150, -112, -180, -168, -146],
+    [62, -150, 124, -172, 180, -136],
   ];
-  for (const [ax, ay, bx, by, cx, cy] of branches) {
+  ctx.strokeStyle = 'rgba(24,40,34,0.9)';
+  for (const [c1x, c1y, c2x, c2y, ex, ey] of boughs) {
+    ctx.lineWidth = 7;
     ctx.beginPath();
-    ctx.moveTo(ax, ay);
-    ctx.quadraticCurveTo(bx, by, cx, cy);
+    ctx.moveTo(baseX, baseY);
+    ctx.bezierCurveTo(c1x, c1y, c2x, c2y, ex, ey);
     ctx.stroke();
   }
-  // drooping strands
-  ctx.lineWidth = 3.2;
-  for (let i = 0; i < 22; i++) {
-    const bx = -190 + i * 20 + rand(seed, i) * 26;
-    const by = -238 - Math.sin((i / 22) * Math.PI) * 46 + rand(seed + 3, i) * 30;
-    const len = 100 + rand(seed + 5, i) * 170;
-    const sway = Math.sin(t * 1.2 + i * 0.6 + seed) * 22;
-    ctx.strokeStyle = i % 3 === 0 ? 'rgba(96,137,108,0.8)' : 'rgba(48,92,78,0.82)';
-    ctx.beginPath();
-    ctx.moveTo(bx, by);
-    ctx.bezierCurveTo(bx - 8 + sway * 0.4, by + len * 0.35, bx + 12 + sway * 0.8, by + len * 0.7, bx + sway, by + len);
-    ctx.stroke();
-    // tiny leaves
-    ctx.fillStyle = 'rgba(132,168,126,0.65)';
-    for (let k = 1; k <= 3; k++) {
+
+  // soft canopy mass behind the strands
+  for (let i = 0; i < 5; i++) {
+    const [c1x, c1y, c2x, c2y, ex, ey] = boughs[i];
+    const mx = (baseX + 3 * c1x + 3 * c2x + ex) / 8;
+    const my = (baseY + 3 * c1y + 3 * c2y + ey) / 8;
+    glow(ctx, mx, my - 6, 118 + (i % 2) * 20, '#3f6a58', 0.2);
+  }
+
+  // weeping strands hanging from points along every bough
+  const strandColors = ['rgba(62,102,80,0.86)', 'rgba(92,134,98,0.82)', 'rgba(130,164,118,0.76)', 'rgba(48,86,72,0.84)'];
+  for (let b = 0; b < boughs.length; b++) {
+    const [c1x, c1y, c2x, c2y, ex, ey] = boughs[b];
+    const n = 8;
+    for (let i = 0; i < n; i++) {
+      const p = 0.22 + (i / (n - 1)) * 0.78;
+      const q = 1 - p;
+      const ax = q * q * q * baseX + 3 * q * q * p * c1x + 3 * q * p * p * c2x + p * p * p * ex;
+      const ay = q * q * q * baseY + 3 * q * q * p * c1y + 3 * q * p * p * c2y + p * p * p * ey;
+      const r1 = rand(seed + b * 13, i * 3);
+      const r2 = rand(seed + b * 13 + 5, i * 3 + 1);
+      const len = 120 + r1 * 150 + p * 40;
+      const sway = Math.sin(t * 1.15 + i * 0.55 + b * 1.3 + seed) * (14 + r2 * 16);
+      // slight root lift so strands look attached to the twig
+      const color = strandColors[(i + b) % strandColors.length];
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.6 + r2 * 1.2;
       ctx.beginPath();
-      ctx.ellipse(bx + sway * (k / 3) + (k % 2 ? 4 : -4), by + (len * k) / 3.4, 7, 2.6, k % 2 ? 0.5 : -0.4, 0, TAU);
-      ctx.fill();
+      ctx.moveTo(ax, ay);
+      ctx.bezierCurveTo(ax + 4 + sway * 0.28, ay + len * 0.3, ax - 5 + sway * 0.72, ay + len * 0.66, ax + sway * 0.95 + (r2 - 0.5) * 16, ay + len);
+      ctx.stroke();
+      // paired leaf ticks along the outer half
+      ctx.fillStyle = i % 3 === 0 ? 'rgba(170,196,142,0.7)' : 'rgba(116,152,112,0.65)';
+      for (let k = 2; k <= 5; k++) {
+        const lp = k / 6;
+        const lx = ax + sway * lp + (k % 2 ? 5 : -5);
+        const ly = ay + len * lp * 0.98;
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate((k % 2 ? 0.55 : -0.55) + sway * 0.004);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 7.5, 2.4, 0, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
     }
   }
   ctx.restore();
