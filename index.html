@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#05070a" />
+    <meta name="description" content="《雕》· 卦者灵风 2021 初版 动画 MV。全部画面由前端代码逐帧绘制。" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>雕 · 卦者灵风｜代码动画 MV</title>
+  </head>
+  <body>
+    <div id="app" data-state="loading">
+      <div class="ambient" aria-hidden="true"></div>
+
+      <main class="stage" id="stage" aria-label="《雕》动画 MV 播放器">
+        <canvas id="gl" aria-label="MV 画面"></canvas>
+        <div class="stage-grain" aria-hidden="true"></div>
+        <div class="stage-frame" aria-hidden="true"></div>
+
+        <!-- 开场海报 -->
+        <section class="intro" id="intro" aria-label="开场">
+          <div class="intro-shade" aria-hidden="true"></div>
+          <div class="intro-top">
+            <span class="seal">初版</span>
+            <span class="intro-kicker">卦者灵风 · 2021 · 动画 MV</span>
+          </div>
+          <div class="intro-copy">
+            <p class="intro-poem">他们用十八年，<br />把一个笨孩子写成了侠。</p>
+            <p class="intro-sub">而他的弓，最后只对准了苍穹。</p>
+            <button class="start-btn" id="startBtn" type="button">
+              <span class="start-btn-mark">開</span>
+              <span class="start-btn-text">开演</span>
+            </button>
+            <p class="intro-hint">建议佩戴耳机 · 全屏观看 · 键盘 <kbd>空格</kbd> 可暂停</p>
+          </div>
+          <div class="intro-foot">
+            <span>词曲唱视：卦者灵风</span>
+            <span>编曲：Mr Nine</span>
+            <span>混：神兔小P</span>
+          </div>
+        </section>
+
+        <!-- 加载遮罩 -->
+        <section class="loading" id="loading" aria-live="polite">
+          <div class="loading-inner">
+            <div class="loading-mark">雕</div>
+            <div class="loading-bar"><i id="loadingFill"></i></div>
+            <p class="loading-text" id="loadingText">研墨中…</p>
+          </div>
+        </section>
+
+        <!-- 章节题签 -->
+        <div class="chapter-tag" id="chapterTag" aria-live="polite">
+          <span class="chapter-tag-no" id="chapterTagNo">序</span>
+          <span class="chapter-tag-name" id="chapterTagName">名字</span>
+        </div>
+
+        <!-- 播放器 HUD -->
+        <section class="hud" id="hud" aria-label="播放控制">
+          <div class="hud-scrim" aria-hidden="true"></div>
+          <div class="progress-wrap" id="progressWrap" role="slider" aria-label="播放进度" aria-valuemin="0" aria-valuemax="213" aria-valuenow="0" tabindex="0">
+            <canvas class="wave" id="wave" aria-hidden="true"></canvas>
+            <div class="progress-track" aria-hidden="true">
+              <div class="progress-fill" id="progressFill"></div>
+              <div class="progress-head" id="progressHead"></div>
+            </div>
+            <div class="progress-marks" id="progressMarks" aria-hidden="true"></div>
+            <div class="progress-tip" id="progressTip" aria-hidden="true">00:00</div>
+          </div>
+
+          <div class="hud-row">
+            <div class="hud-left">
+              <button class="icon-btn" id="playBtn" type="button" aria-label="播放">
+                <svg class="ico ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>
+                <svg class="ico ico-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" /></svg>
+              </button>
+              <div class="time" aria-label="时间"><span id="timeNow">00:00</span><span class="time-sep">/</span><span id="timeTotal">03:33</span></div>
+              <div class="hud-title">
+                <span class="hud-title-main">雕</span>
+                <span class="hud-title-sub">卦者灵风 · 2021 初版</span>
+              </div>
+            </div>
+
+            <div class="hud-right">
+              <button class="text-btn" id="chaptersBtn" type="button" aria-expanded="false" aria-controls="chapterPanel">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.5h14M5 12h14M5 17.5h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <span>戏折</span>
+              </button>
+              <button class="text-btn" id="ccBtn" type="button" aria-pressed="true" title="字幕开关 (C)">
+                <span>字幕</span>
+              </button>
+              <button class="icon-btn" id="muteBtn" type="button" aria-label="静音">
+                <svg class="ico ico-vol" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h4l5-4v13l-5-4H4zM16 8.5c1.6 1.8 1.6 5.2 0 7M18.7 6c3 3.2 3 8.8 0 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg class="ico ico-mute" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h4l5-4v13l-5-4H4zM16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <div class="volume-wrap">
+                <input id="volume" type="range" min="0" max="1" step="0.01" value="1" aria-label="音量" />
+              </div>
+              <button class="icon-btn" id="fullscreenBtn" type="button" aria-label="全屏">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9V5h4M15 5h4v4M19 15v4h-4M9 19H5v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 戏折：章节选择 -->
+        <aside class="chapter-panel" id="chapterPanel" aria-label="戏折" aria-hidden="true">
+          <div class="chapter-panel-head">
+            <div>
+              <span class="chapter-panel-kicker">章回</span>
+              <h2>戏折</h2>
+            </div>
+            <button class="close-btn" id="closeChaptersBtn" type="button" aria-label="关闭戏折">×</button>
+          </div>
+          <ol class="chapter-list" id="chapterList"></ol>
+          <p class="chapter-panel-foot">全片 3 分 33 秒 · 64 屏歌词<br />全部画面由 Canvas / WebGL 代码实时绘制</p>
+        </aside>
+
+        <!-- 片尾 -->
+        <section class="outro" id="outro" aria-label="片尾">
+          <div class="outro-shade" aria-hidden="true"></div>
+          <div class="outro-inner">
+            <div class="outro-mark">雕</div>
+            <p class="outro-line">便只對蒼穹出弓</p>
+            <p class="outro-credit">词曲唱视：卦者灵风　编曲：Mr Nine　混：神兔小P</p>
+            <div class="outro-actions">
+              <button class="ghost-btn primary" id="replayBtn" type="button">重看一遍</button>
+              <button class="ghost-btn" id="outroChaptersBtn" type="button">回到某一段</button>
+            </div>
+            <p class="outro-note">根据《射雕英雄传》人物与卦者灵风《雕》2021 初版歌词演绎<br />无外部图片 / 视频素材 · 全部程序化绘制</p>
+          </div>
+        </section>
+
+        <div class="rotate-hint" aria-hidden="true">横屏观看，天地更宽</div>
+      </main>
+
+      <footer class="under-stage">
+        <span>《雕》· 代码动画 MV</span>
+        <span class="under-dot"></span>
+        <span>Canvas 2D + WebGL</span>
+        <span class="under-dot"></span>
+        <span>零外部素材</span>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
