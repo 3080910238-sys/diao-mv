@@ -2090,7 +2090,7 @@ export function embers(
   w: number,
   h: number,
   count = 18,
-  color = C.ember,
+  color: string = C.ember,
   seed = 1,
   alpha = 0.9,
 ): void {

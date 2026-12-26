@@ -49,6 +49,7 @@ function desertDay(ctx: CanvasRenderingContext2D, t: number, alpha: number): voi
   ctx.beginPath();
   ctx.arc(sunX, sunY, 72, 0, TAU);
   ctx.fill();
+  rays(ctx, sunX, sunY, 620, 16, '#ffe8b8', 0.22, t, 0.015, 3, 0.34);
   // halo rings (旷野之晕)
   const haloP = smoothstep(26.0, 27.0, t) * (1 - smoothstep(28.0, 28.3, t));
   if (haloP > 0.01) {
@@ -327,7 +328,7 @@ function campFeastHalf(ctx: CanvasRenderingContext2D, t: number, alpha: number):
     ctx.stroke();
   }
 
-  // feasters as silhouettes (seated, legs folded)
+  // feasters (seated, legs folded): dark robes with fur-trimmed collars, faces warmed by the yurt light
   const feasters: Array<[number, number, number, number]> = [
     [150, 860, 1.18, 0],
     [330, 886, 1.08, 1],
@@ -337,58 +338,343 @@ function campFeastHalf(ctx: CanvasRenderingContext2D, t: number, alpha: number):
   ];
   feasters.forEach(([fx, fy, fs, idx], k) => {
     ctx.save();
-    ctx.translate(fx, fy);
+    ctx.translate(fx, fy + Math.sin(t * 1.8 + idx) * 1.8);
     ctx.scale(fs, fs);
+    const faceDir = k % 2 === 0 ? 1 : -1;
     // robe mound
-    ctx.fillStyle = '#160b08';
+    const robeG = linear(ctx, -100, -160, 112, 4, [
+      [0, '#3d2014'],
+      [0.42, '#24120b'],
+      [1, '#0d0705'],
+    ]);
+    ctx.fillStyle = robeG;
     ctx.beginPath();
-    ctx.moveTo(-108, 0);
-    ctx.bezierCurveTo(-102, -70, -62, -142, -22, -154);
-    ctx.bezierCurveTo(14, -164, 48, -136, 64, -90);
-    ctx.bezierCurveTo(84, -48, 112, -20, 118, 0);
+    ctx.moveTo(-112, 2);
+    ctx.bezierCurveTo(-104, -62, -66, -128, -24, -146);
+    ctx.bezierCurveTo(14, -158, 50, -130, 66, -88);
+    ctx.bezierCurveTo(86, -48, 112, -20, 120, 2);
     ctx.closePath();
     ctx.fill();
-    // head with fur hat
+    // warm rim on the right (facing the yurt light) and a faint cool edge on the left
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,176,92,0.55)';
+    ctx.lineWidth = 4.5;
     ctx.beginPath();
-    ctx.ellipse(0, -176, 34, 38, 0.02, 0, TAU);
-    ctx.fill();
+    ctx.moveTo(26, -146);
+    ctx.bezierCurveTo(56, -124, 74, -86, 90, -48);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(120,152,182,0.2)';
+    ctx.lineWidth = 3.4;
     ctx.beginPath();
-    ctx.ellipse(0, -200, 38, 18, 0, 0, TAU);
+    ctx.moveTo(-82, -72);
+    ctx.quadraticCurveTo(-100, -36, -108, -4);
+    ctx.stroke();
+    // robe folds
+    ctx.strokeStyle = 'rgba(6,3,2,0.45)';
+    ctx.lineWidth = 3.6;
+    ctx.beginPath();
+    ctx.moveTo(-26, -112);
+    ctx.quadraticCurveTo(-34, -58, -42, -6);
+    ctx.moveTo(26, -108);
+    ctx.quadraticCurveTo(34, -56, 46, -4);
+    ctx.stroke();
+    // deel collar: diagonal fur-trimmed lapel + gold edge
+    ctx.strokeStyle = 'rgba(38,20,12,0.9)';
+    ctx.lineWidth = 17;
+    ctx.beginPath();
+    ctx.moveTo(-30, -144);
+    ctx.quadraticCurveTo(4, -118, 44, -92);
+    ctx.stroke();
+    ctx.strokeStyle = '#c59a62';
+    ctx.lineWidth = 9.5;
+    ctx.beginPath();
+    ctx.moveTo(-30, -144);
+    ctx.quadraticCurveTo(4, -118, 44, -92);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,226,178,0.4)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-27, -149);
+    ctx.quadraticCurveTo(6, -123, 45, -97);
+    ctx.stroke();
+    // crimson sash around the waist
+    ctx.strokeStyle = '#8d3423';
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.moveTo(-76, -48);
+    ctx.quadraticCurveTo(-20, -36, 34, -46);
+    ctx.stroke();
+    ctx.strokeStyle = rgba(C.goldBright, 0.62);
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-74, -52);
+    ctx.quadraticCurveTo(-20, -40, 33, -50);
+    ctx.stroke();
+    // sash knot + hanging end
+    ctx.fillStyle = '#a03c27';
+    ctx.beginPath();
+    ctx.ellipse(-38, -42, 11, 9, -0.2, 0, TAU);
     ctx.fill();
-    // raised arm with cup (alternating, clinking rhythm)
+
+    // raised arm with cup (clinking rhythm)
     const raise = 0.5 + 0.5 * Math.sin(t * 4.2 + idx * 1.7);
     const dir = k % 2 === 0 ? 1 : -1;
-    const shoulderX = dir * 46;
+    const shoulderX = dir * 34;
     const shoulderY = -112;
-    const handX = shoulderX + dir * (78 + raise * 24);
-    const handY = -156 - raise * 62;
-    ctx.strokeStyle = '#160b08';
-    ctx.lineWidth = 28;
-    ctx.lineCap = 'round';
+    const elbowX = shoulderX + dir * (52 + raise * 6);
+    const elbowY = -106 - raise * 14;
+    const handX = shoulderX + dir * (74 + raise * 22);
+    const handY = -152 - raise * 64;
+    const midX = (elbowX + handX) / 2;
+    const midY = (elbowY + handY) / 2;
+    ctx.strokeStyle = '#2a160e';
+    ctx.lineWidth = 30;
     ctx.beginPath();
     ctx.moveTo(shoulderX, shoulderY);
-    ctx.quadraticCurveTo(shoulderX + dir * 72, shoulderY - 6, handX, handY);
+    ctx.quadraticCurveTo(elbowX, elbowY + 12, midX, midY);
     ctx.stroke();
-    // cup
-    glow(ctx, handX, handY - 14, 46, '#ffd07f', 0.4);
-    ctx.fillStyle = '#e2b26e';
+    ctx.lineWidth = 22;
     ctx.beginPath();
-    ctx.moveTo(handX - 17, handY - 34);
-    ctx.lineTo(handX + 17, handY - 34);
-    ctx.lineTo(handX + 10, handY);
-    ctx.lineTo(handX - 10, handY);
+    ctx.moveTo(midX, midY);
+    ctx.lineTo(handX, handY);
+    ctx.stroke();
+    // warm rim on arm
+    ctx.strokeStyle = 'rgba(255,176,92,0.42)';
+    ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    ctx.moveTo(shoulderX + dir * 8, shoulderY - 14);
+    ctx.quadraticCurveTo(elbowX + dir * 4, elbowY - 2, midX + dir * 2, midY - 10);
+    ctx.stroke();
+    // fur cuff
+    ctx.strokeStyle = '#c59a62';
+    ctx.lineWidth = 9;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(handX - dir * 12 - 6, handY + 14);
+    ctx.lineTo(handX - dir * 12 + 8, handY + 6);
+    ctx.stroke();
+    // hand
+    ctx.fillStyle = '#c2926b';
+    ctx.beginPath();
+    ctx.ellipse(handX, handY, 12.5, 11.5, 0.2, 0, TAU);
+    ctx.fill();
+    // cup (golden bowl with wine glint)
+    glow(ctx, handX, handY - 20, 54, '#ffd07f', 0.44);
+    ctx.fillStyle = linear(ctx, handX - 18, 0, handX + 18, 0, [
+      [0, '#f5d391'],
+      [0.5, '#d9a559'],
+      [1, '#9a6a33'],
+    ]);
+    ctx.beginPath();
+    ctx.moveTo(handX - 18, handY - 38);
+    ctx.lineTo(handX + 18, handY - 38);
+    ctx.quadraticCurveTo(handX + 15, handY - 14, handX + 9, handY - 8);
+    ctx.lineTo(handX - 9, handY - 8);
+    ctx.quadraticCurveTo(handX - 15, handY - 14, handX - 18, handY - 38);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = 'rgba(255,240,200,0.65)';
-    ctx.fillRect(handX - 17, handY - 34, 34, 5);
-    // rim light
-    ctx.strokeStyle = 'rgba(255,176,92,0.55)';
-    ctx.lineWidth = 3.5;
+    // cup band + rim + wine surface
+    ctx.strokeStyle = 'rgba(120,60,24,0.6)';
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.arc(0, -176, 35, -2.6, -0.5);
+    ctx.moveTo(handX - 16, handY - 26);
+    ctx.quadraticCurveTo(handX, handY - 22, handX + 16, handY - 26);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,244,212,0.85)';
+    ctx.beginPath();
+    ctx.ellipse(handX, handY - 38, 18, 5.4, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,214,150,0.7)';
+    ctx.beginPath();
+    ctx.ellipse(handX, handY - 38, 12, 3.2, 0, 0, TAU);
+    ctx.fill();
+    // splashing drops when the cups swing high
+    if (raise > 0.8) {
+      ctx.fillStyle = `rgba(255,224,170,${(raise - 0.8) * 3})`;
+      ctx.beginPath();
+      ctx.arc(handX + dir * 14, handY - 52, 3, 0, TAU);
+      ctx.arc(handX - dir * 10, handY - 58, 2.2, 0, TAU);
+      ctx.fill();
+    }
+
+    // ---- head with fur hat, face warmed by the firelight ----
+    const hx = faceDir * 4;
+    const hy = -180;
+    // neck
+    ctx.fillStyle = '#8f6344';
+    ctx.fillRect(hx - 13, hy + 22, 26, 18);
+    // fur hat crown
+    ctx.fillStyle = '#170d09';
+    ctx.beginPath();
+    ctx.ellipse(hx, hy - 6, 33, 35, 0.02, 0, TAU);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(hx - 36, hy - 22);
+    ctx.quadraticCurveTo(hx - 30, hy - 62, hx, hy - 66);
+    ctx.quadraticCurveTo(hx + 30, hy - 62, hx + 36, hy - 22);
+    ctx.closePath();
+    ctx.fill();
+    // fur band highlight
+    ctx.strokeStyle = 'rgba(255,190,110,0.34)';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(hx, hy - 24, 35, -2.3, -0.7);
+    ctx.stroke();
+    // face: lit warm from the right
+    const faceG = linear(ctx, hx - 24, 0, hx + 26, 0, [
+      [0, '#8f5f3f'],
+      [0.55, '#b98058'],
+      [1, '#e0a46c'],
+    ]);
+    ctx.fillStyle = faceG;
+    ctx.beginPath();
+    ctx.ellipse(hx, hy + 2, 29, 32, 0.02, 0, TAU);
+    ctx.fill();
+    // ruddy cheeks
+    ctx.fillStyle = 'rgba(196,78,52,0.26)';
+    ctx.beginPath();
+    ctx.ellipse(hx - 10, hy + 10, 11, 7, 0, 0, TAU);
+    ctx.ellipse(hx + 13, hy + 10, 10, 7, 0, 0, TAU);
+    ctx.fill();
+    // brows + laughing eyes (arcs) + open smile
+    ctx.strokeStyle = '#2a1810';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(hx - 20, hy - 6);
+    ctx.quadraticCurveTo(hx - 12, hy - 11, hx - 4, hy - 7);
+    ctx.moveTo(hx + 4, hy - 7);
+    ctx.quadraticCurveTo(hx + 12, hy - 11, hx + 20, hy - 6);
+    ctx.stroke();
+    ctx.lineWidth = 2.6;
+    const blink = Math.sin(t * 2.2 + idx * 1.3) > 0.86;
+    ctx.beginPath();
+    if (blink) {
+      ctx.moveTo(hx - 18, hy + 2);
+      ctx.lineTo(hx - 5, hy + 2);
+      ctx.moveTo(hx + 5, hy + 2);
+      ctx.lineTo(hx + 18, hy + 2);
+    } else {
+      ctx.arc(hx - 11, hy + 2, 7, Math.PI * 1.12, Math.PI * 1.88);
+      ctx.arc(hx + 11, hy + 2, 7, Math.PI * 1.12, Math.PI * 1.88);
+    }
+    ctx.stroke();
+    // nose
+    ctx.strokeStyle = 'rgba(70,36,22,0.6)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(hx, hy);
+    ctx.quadraticCurveTo(hx + 4, hy + 9, hx - 2, hy + 11);
+    ctx.stroke();
+    // moustache + mouth for the older feasters
+    if (k === 0 || k === 2 || k === 4) {
+      ctx.strokeStyle = '#1f120c';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(hx - 14, hy + 18);
+      ctx.quadraticCurveTo(hx - 4, hy + 14, hx, hy + 17);
+      ctx.quadraticCurveTo(hx + 5, hy + 14, hx + 14, hy + 18);
+      ctx.stroke();
+    }
+    // open laughing mouth
+    const laugh = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * 4.2 + idx * 1.7 + 0.6));
+    ctx.fillStyle = '#3a1410';
+    ctx.beginPath();
+    ctx.ellipse(hx, hy + 20, 9, 4 + laugh * 3.6, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(240,230,214,0.85)';
+    ctx.beginPath();
+    ctx.ellipse(hx, hy + 17.6, 7, 2, 0, 0, TAU);
+    ctx.fill();
+    // strong warm rim light on the right side of face and hat
+    ctx.strokeStyle = 'rgba(255,188,104,0.78)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(hx, hy + 2, 30, -0.95, 0.7);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,188,104,0.5)';
+    ctx.lineWidth = 3.6;
+    ctx.beginPath();
+    ctx.arc(hx, hy + 2, 36, -2.2, -0.8);
     ctx.stroke();
     ctx.restore();
   });
+
+  // extra table details: roast, fruit, wine jug, stacked bowls
+  // roast platter
+  ctx.save();
+  ctx.translate(640, 742);
+  ctx.fillStyle = 'rgba(255,204,128,0.35)';
+  ctx.beginPath();
+  ctx.ellipse(0, 12, 96, 22, 0, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = '#e9d5b0';
+  ctx.beginPath();
+  ctx.ellipse(0, 8, 82, 17, 0, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = '#9a4a22';
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 58, 20, 0, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,196,120,0.5)';
+  ctx.beginPath();
+  ctx.ellipse(-10, -4, 34, 9, -0.1, 0, TAU);
+  ctx.fill();
+  // drumstick
+  ctx.strokeStyle = '#7c3a1b';
+  ctx.lineWidth = 12;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(34, 0);
+  ctx.lineTo(74, -16);
+  ctx.stroke();
+  ctx.fillStyle = '#f0e0c2';
+  ctx.beginPath();
+  ctx.arc(80, -19, 8, 0, TAU);
+  ctx.arc(86, -13, 6, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+  // wine jug
+  ctx.save();
+  ctx.translate(512, 716);
+  ctx.fillStyle = '#5c2a15';
+  ctx.beginPath();
+  ctx.ellipse(0, 16, 30, 26, 0, 0, TAU);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.roundRect(-9, -34, 18, 40, 5);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(0, -36, 15, 6, 0, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = '#5c2a15';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.arc(28, 8, 16, -1.2, 1.2);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,188,110,0.4)';
+  ctx.beginPath();
+  ctx.ellipse(-10, 8, 8, 14, 0.2, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+  // fruit pile
+  for (const [fx2, fy2, fr, fc] of [
+    [836, 738, 11, '#c9502c'],
+    [858, 742, 10, '#d9a03c'],
+    [880, 736, 11, '#c9502c'],
+    [848, 726, 9, '#e0b14c'],
+    [868, 728, 9, '#b8452a'],
+  ] as Array<[number, number, number, string]>) {
+    ctx.fillStyle = fc;
+    ctx.beginPath();
+    ctx.arc(fx2, fy2, fr, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,236,196,0.5)';
+    ctx.beginPath();
+    ctx.arc(fx2 - fr * 0.3, fy2 - fr * 0.35, fr * 0.28, 0, TAU);
+    ctx.fill();
+  }
 
   // campfire sparks
   for (let i = 0; i < 30; i++) {
@@ -423,13 +709,26 @@ function bladeNightHalf(ctx: CanvasRenderingContext2D, t: number, alpha: number)
     [0.78, '#25415a'],
     [1, '#0a121c'],
   ]);
-  // moon
-  glow(ctx, 1600, 210, 280, '#bcd9ef', 0.35);
-  ctx.fillStyle = 'rgba(229,239,247,0.86)';
+  // stars + moon (gradient disc, halo, maria)
+  stars(ctx, t, 51, 110, 460, 0.6);
+  glow(ctx, 1600, 210, 320, '#a9cdee', 0.3);
+  glow(ctx, 1600, 210, 150, '#d3e7f8', 0.36);
+  const moonG = ctx.createRadialGradient(1586, 196, 5, 1600, 210, 48);
+  moonG.addColorStop(0, '#ffffff');
+  moonG.addColorStop(0.6, '#e6eff7');
+  moonG.addColorStop(1, '#b6cde0');
+  ctx.fillStyle = moonG;
   ctx.beginPath();
   ctx.arc(1600, 210, 44, 0, TAU);
   ctx.fill();
-  cloudBand(ctx, 1220, 250, 420, 72, '#8eafca', 0.16, 5);
+  ctx.fillStyle = 'rgba(130,160,190,0.34)';
+  for (const [cx, cy, r] of [[1588, 198, 9], [1614, 220, 11], [1592, 224, 6], [1618, 194, 5]] as Array<[number, number, number]>) {
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, r, r * 0.82, 0.3, 0, TAU);
+    ctx.fill();
+  }
+  cloudBand(ctx, 1180, 250, 480, 76, '#8eafca', 0.18, 5);
+  cloudBand(ctx, 1460, 340, 420, 64, '#8eafca', 0.12, 9);
   // far mountains / watchtower
   inkMountains(ctx, {
     baseY: 720,
@@ -472,12 +771,26 @@ function bladeNightHalf(ctx: CanvasRenderingContext2D, t: number, alpha: number)
     flip: true,
   });
   ctx.restore();
-  // dust kicked up
-  for (let i = 0; i < 12; i++) {
-    const px = 1210 + rand(31, i) * 620 - ((t * 40 + rand(32, i) * 100) % 100) * 0.8;
-    const py = 900 + rand(33, i) * 70;
-    glow(ctx, px, py, 80, '#a9c1d4', 0.09);
+  // distant watch-fires along the horizon, with thin smoke columns
+  for (const [fx, fy, fs] of [[1090, 796, 1], [1470, 806, 0.8], [1860, 800, 1.1]] as Array<[number, number, number]>) {
+    glow(ctx, fx, fy, 150 * fs, '#ff9e4e', 0.34);
+    glow(ctx, fx, fy, 46 * fs, '#ffd489', 0.5);
+    ctx.strokeStyle = 'rgba(160,186,206,0.16)';
+    ctx.lineWidth = 16 * fs;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(fx + 6, fy - 30);
+    ctx.quadraticCurveTo(fx + 30 + Math.sin(t * 0.6 + fx) * 16, fy - 110, fx + 74, fy - 190);
+    ctx.stroke();
   }
+  // dust kicked up behind the horses
+  for (let i = 0; i < 16; i++) {
+    const px = 1180 + rand(31, i) * 660 - ((t * 44 + rand(32, i) * 100) % 100) * 0.9;
+    const py = 892 + rand(33, i) * 74;
+    glow(ctx, px, py, 70 + rand(34, i) * 40, '#a9c1d4', 0.1);
+  }
+  // wind streaks across the night
+  windLines(ctx, t, 57, 7, { color: '#bfe0ff', alpha: 0.16, speed: 620, width: 2.2, y0: 360, y1: 760 });
 
   // flying blade slashes
   const slashTimes = [28.15, 28.62, 29.12, 29.48, 29.86];
@@ -548,117 +861,558 @@ function feastAndBlades(ctx: CanvasRenderingContext2D, t: number, alpha: number)
 }
 
 // ---------------------------------------------------------------------------
-// P3: pool of reflections
+// P3: pool of reflections — dusk oasis, a child and the sky in the water
 // ---------------------------------------------------------------------------
+function grassTuft(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, t: number, color: string, seed = 1, alpha = 0.85): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.globalAlpha *= alpha;
+  ctx.strokeStyle = color;
+  ctx.lineCap = 'round';
+  const n = 7;
+  for (let i = 0; i < n; i++) {
+    const p = i / (n - 1) - 0.5;
+    const len = s * (0.65 + rand(seed + 1, i) * 0.55);
+    const sway = Math.sin(t * 1.3 + seed + i * 0.8) * s * 0.12 + p * s * 0.4;
+    ctx.lineWidth = Math.max(1.6, s * 0.055);
+    ctx.beginPath();
+    ctx.moveTo(p * s * 0.3, 0);
+    ctx.quadraticCurveTo(p * s * 0.5 + sway * 1.4, -len * 0.55, p * s * 0.9 + sway * 2.2, -len);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function reed(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, t: number, seed = 1, alpha = 0.9): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.globalAlpha *= alpha;
+  const sway = Math.sin(t * 1.1 + seed) * s * 0.12;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#1f2a24';
+  ctx.lineWidth = Math.max(1.4, s * 0.03);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(sway * 0.6 - s * 0.06, -s * 0.55, sway, -s);
+  ctx.stroke();
+  // cattail head
+  ctx.fillStyle = '#3a2a1c';
+  ctx.beginPath();
+  ctx.ellipse(sway * 0.86 - s * 0.02, -s * 0.86, s * 0.035, s * 0.12, 0.08, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(236,190,120,0.4)';
+  ctx.beginPath();
+  ctx.ellipse(sway * 0.86 - s * 0.04, -s * 0.9, s * 0.014, s * 0.07, 0.08, 0, TAU);
+  ctx.fill();
+  // a leaf blade
+  ctx.strokeStyle = '#2a3a2e';
+  ctx.lineWidth = Math.max(1.6, s * 0.04);
+  ctx.beginPath();
+  ctx.moveTo(0, -s * 0.1);
+  ctx.quadraticCurveTo(sway - s * 0.22, -s * 0.5, sway - s * 0.34, -s * 0.72);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function crouchingChild(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, t: number, touch: number): void {
+  // touch: 0..1 how far the hand reaches the water (drives ripple ring alpha)
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+
+  // soft contact shadow
+  ctx.fillStyle = 'rgba(18,10,6,0.36)';
+  ctx.beginPath();
+  ctx.ellipse(6, 2, 78, 16, 0, 0, TAU);
+  ctx.fill();
+
+  // folded legs / heels
+  ctx.fillStyle = '#1a1410';
+  ctx.beginPath();
+  ctx.moveTo(-56, 0);
+  ctx.quadraticCurveTo(-40, -36, 2, -40);
+  ctx.quadraticCurveTo(44, -40, 62, -10);
+  ctx.quadraticCurveTo(40, 4, -10, 4);
+  ctx.quadraticCurveTo(-38, 4, -56, 0);
+  ctx.closePath();
+  ctx.fill();
+  // boot toe peeking
+  ctx.fillStyle = '#0e0b09';
+  ctx.beginPath();
+  ctx.ellipse(46, -6, 17, 8, 0.1, 0, TAU);
+  ctx.fill();
+
+  // torso leaning toward the water (drawn rotated around the hips)
+  ctx.save();
+  ctx.translate(-10, -34);
+  ctx.rotate(0.34 + touch * 0.04);
+  const robeG = ctx.createLinearGradient(-40, -96, 42, 0);
+  robeG.addColorStop(0, '#6a5644');
+  robeG.addColorStop(0.45, '#443629');
+  robeG.addColorStop(1, '#1d1611');
+  ctx.fillStyle = robeG;
+  ctx.beginPath();
+  ctx.moveTo(-34, 4);
+  ctx.quadraticCurveTo(-42, -44, -26, -82);
+  ctx.quadraticCurveTo(-4, -96, 22, -84);
+  ctx.quadraticCurveTo(36, -46, 40, 2);
+  ctx.closePath();
+  ctx.fill();
+  // robe folds and warm rim
+  ctx.strokeStyle = 'rgba(8,5,3,0.42)';
+  ctx.lineWidth = 3.2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-14, -76);
+  ctx.quadraticCurveTo(-18, -36, -20, 0);
+  ctx.moveTo(8, -78);
+  ctx.quadraticCurveTo(14, -38, 18, -2);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,202,130,0.42)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-28, -80);
+  ctx.quadraticCurveTo(-38, -42, -34, 0);
+  ctx.stroke();
+  // crossed collar
+  ctx.strokeStyle = 'rgba(232,216,188,0.5)';
+  ctx.lineWidth = 4.6;
+  ctx.beginPath();
+  ctx.moveTo(-16, -86);
+  ctx.quadraticCurveTo(-4, -68, 10, -56);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(16,12,10,0.7)';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(-32, -16);
+  ctx.quadraticCurveTo(-4, -10, 36, -20);
+  ctx.stroke();
+  ctx.fillStyle = rgba(C.goldBright, 0.7);
+  ctx.fillRect(-8, -17, 9, 7);
+  // far arm resting on the knee
+  ctx.strokeStyle = '#2b2119';
+  ctx.lineWidth = 19;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(18, -72);
+  ctx.quadraticCurveTo(36, -44, 30, -12);
+  ctx.stroke();
+  ctx.fillStyle = '#b58a65';
+  ctx.beginPath();
+  ctx.ellipse(31, -8, 9, 10, 0.3, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+
+  // near arm reaching down to touch the water
+  const shX = 6;
+  const shY = -118;
+  const handX = 92 + touch * 12;
+  const handY = -22 + touch * 6;
+  ctx.strokeStyle = '#46382b';
+  ctx.lineWidth = 23;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(shX, shY);
+  ctx.quadraticCurveTo(40, -94, 66, -54);
+  ctx.stroke();
+  ctx.strokeStyle = '#3a2e23';
+  ctx.lineWidth = 17;
+  ctx.beginPath();
+  ctx.moveTo(62, -58);
+  ctx.quadraticCurveTo(80, -40, handX - 6, handY - 4);
+  ctx.stroke();
+  // sleeve cuff
+  ctx.strokeStyle = 'rgba(232,216,188,0.45)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(58, -68);
+  ctx.lineTo(72, -52);
+  ctx.stroke();
+  // hand + pointing finger
+  ctx.fillStyle = '#c99d76';
+  ctx.beginPath();
+  ctx.ellipse(handX, handY, 11, 8, 0.35, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = '#c99d76';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(handX + 5, handY + 2);
+  ctx.lineTo(handX + 17, handY + 8);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,226,184,0.5)';
+  ctx.beginPath();
+  ctx.ellipse(handX - 2, handY - 2, 5, 3, 0.3, 0, TAU);
+  ctx.fill();
+
+  // head: tilted down toward the water
+  ctx.save();
+  ctx.translate(2, -150 + touch * 3);
+  ctx.rotate(0.12 + touch * 0.05);
+  // topknot
+  ctx.fillStyle = '#0f0d0c';
+  ctx.beginPath();
+  ctx.ellipse(8, -26, 13, 11, 0.1, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = '#8a3a2a';
+  ctx.lineWidth = 3.4;
+  ctx.beginPath();
+  ctx.moveTo(-2, -22);
+  ctx.lineTo(18, -23);
+  ctx.stroke();
+  // hair mass
+  ctx.fillStyle = '#12100e';
+  ctx.beginPath();
+  ctx.ellipse(2, -2, 27, 29, 0.05, 0, TAU);
+  ctx.fill();
+  // face (3/4, looking down-right)
+  const skinG = ctx.createLinearGradient(-20, -14, 26, 22);
+  skinG.addColorStop(0, '#dbb086');
+  skinG.addColorStop(1, '#a47652');
+  ctx.fillStyle = skinG;
+  ctx.beginPath();
+  ctx.moveTo(-16, -10);
+  ctx.bezierCurveTo(-6, -24, 16, -22, 25, -6);
+  ctx.bezierCurveTo(30, 6, 26, 20, 14, 26);
+  ctx.bezierCurveTo(0, 30, -14, 24, -19, 12);
+  ctx.closePath();
+  ctx.fill();
+  // hairline fringe
+  ctx.fillStyle = '#12100e';
+  ctx.beginPath();
+  ctx.moveTo(-18, -8);
+  ctx.bezierCurveTo(-10, -26, 14, -28, 27, -10);
+  ctx.quadraticCurveTo(12, -16, 0, -12);
+  ctx.quadraticCurveTo(-10, -11, -18, -8);
+  ctx.fill();
+  // eyes looking down at the water, brow, small mouth
+  ctx.strokeStyle = '#231712';
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-7, -2);
+  ctx.quadraticCurveTo(-1, 1, 6, -1);
+  ctx.moveTo(12, -1);
+  ctx.quadraticCurveTo(17, 1, 22, -2);
+  ctx.stroke();
+  ctx.fillStyle = '#1a120f';
+  ctx.beginPath();
+  ctx.arc(0, 3, 2.1, 0, TAU);
+  ctx.arc(16, 3, 1.8, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = '#201511';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(-9, -7);
+  ctx.lineTo(5, -8);
+  ctx.moveTo(11, -8);
+  ctx.lineTo(23, -6);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(110,58,44,0.75)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, 15);
+  ctx.quadraticCurveTo(6, 17.4, 12, 14.4);
+  ctx.stroke();
+  // warm rim from the low sun
+  ctx.strokeStyle = 'rgba(255,196,120,0.55)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(2, -2, 28, -2.0, -0.6);
+  ctx.stroke();
+  ctx.restore();
+
+  // rim light on the back
+  ctx.strokeStyle = 'rgba(255,196,120,0.42)';
+  ctx.lineWidth = 3.4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-34, -104);
+  ctx.quadraticCurveTo(-52, -70, -56, -32);
+  ctx.stroke();
+  ctx.restore();
+}
+
 function ripplePool(ctx: CanvasRenderingContext2D, t: number, alpha: number): void {
   if (alpha <= 0.001) return;
   ctx.save();
   ctx.globalAlpha = alpha;
+
+  // ===== dusk sky =====
   fullGradient(ctx, [
-    [0, '#7d532f'],
-    [0.36, '#b68552'],
-    [0.7, '#cfa06a'],
-    [1, '#6a472b'],
+    [0, '#0a1a38'],
+    [0.2, '#173b62'],
+    [0.4, '#3f6e8e'],
+    [0.52, '#b58f6a'],
+    [0.6, '#e8b77a'],
+    [0.66, '#8f6540'],
+    [1, '#3f2c1b'],
   ]);
-  // warm low sky glow behind
-  glow(ctx, 1220, 300, 560, '#ffd296', 0.42);
-  // rock / sand bank shapes
-  ctx.fillStyle = '#52351f';
+  stars(ctx, t, 71, 70, 260, 0.5);
+  // low sun behind the far dune, right of centre
+  const sunX = 1200;
+  const sunY = 556;
+  glow(ctx, sunX, sunY, 520, '#ffd08a', 0.42);
+  glow(ctx, sunX, sunY, 190, '#ffe6b8', 0.5);
+  ctx.fillStyle = linear(ctx, 0, sunY - 66, 0, sunY + 30, [
+    [0, '#fff3d6'],
+    [0.6, '#ffd898'],
+    [1, '#f2a65c'],
+  ]);
   ctx.beginPath();
-  ctx.ellipse(360, 810, 390, 96, -0.14, 0, TAU);
+  ctx.arc(sunX, sunY, 62, 0, TAU);
   ctx.fill();
-  ctx.fillStyle = '#6d4a2d';
-  ctx.beginPath();
-  ctx.ellipse(1590, 820, 390, 100, 0.1, 0, TAU);
-  ctx.fill();
+  // dusk clouds
+  cloudBand(ctx, 120, 250, 620, 88, '#f2c79a', 0.2, 3);
+  cloudBand(ctx, 1280, 300, 540, 80, '#f2c79a', 0.2, 9);
+  cloudBand(ctx, 620, 420, 760, 90, '#f7d6aa', 0.22, 13);
+  cloudBand(ctx, 1560, 170, 420, 64, '#a9c1d8', 0.14, 17);
+  // far birds
+  farBirds(ctx, t, 520, 340, 0.85, 5, 'rgba(30,38,46,0.5)');
 
-  // pool body
-  const cx = 960;
-  const cy = 675;
-  const rx = 520;
-  const ry = 168;
-  ctx.save();
+  // far dune line
+  dunes(ctx, [
+    { y: 570, amp: 26, freq: 0.0024, phase: 1.1, color: linear(ctx, 0, 540, 0, 660, [[0, '#8f6a45'], [1, '#6a4c31']]), bottom: 760 },
+    { y: 618, amp: 34, freq: 0.0021, phase: 2.8, color: linear(ctx, 0, 590, 0, 800, [[0, '#63462d'], [1, '#3f2c1b']]), bottom: 900 },
+  ], -40, 1960);
+  // warm rim along the far dune
+  ctx.strokeStyle = 'rgba(255,206,140,0.34)';
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.ellipse(cx, cy, rx, ry, -0.03, 0, TAU);
+  for (let x = -40; x <= 1960; x += 28) {
+    const y = 570 + Math.sin(x * 0.0024 + 1.1) * 26 + Math.sin(x * 0.0024 * 2.7 + 1.1 * 1.8) * 26 * 0.28 + Math.sin(x * 0.0024 * 0.45 + 1.1 * 0.6) * 26 * 0.5;
+    if (x === -40) ctx.moveTo(x, y + 2);
+    else ctx.lineTo(x, y + 2);
+  }
+  ctx.stroke();
+
+  // ===== ground / banks =====
+  ctx.fillStyle = linear(ctx, 0, 640, 0, 1080, [
+    [0, '#7a5a3a'],
+    [0.25, '#5c4129'],
+    [0.6, '#3e2d1d'],
+    [1, '#1f1711'],
+  ]);
+  ctx.beginPath();
+  ctx.moveTo(0, 720);
+  ctx.quadraticCurveTo(300, 640, 620, 660);
+  ctx.quadraticCurveTo(980, 620, 1320, 664);
+  ctx.quadraticCurveTo(1660, 650, 1920, 716);
+  ctx.lineTo(1920, 1080);
+  ctx.lineTo(0, 1080);
   ctx.closePath();
-  ctx.clip();
-  // sky reflection
-  ctx.fillStyle = linear(ctx, 0, cy - ry, 0, cy + ry, [
-    [0, '#0a2c58'],
-    [0.42, '#1d5e94'],
-    [0.72, '#6ca4c8'],
-    [1, '#e1b47b'],
-  ]);
-  ctx.fillRect(cx - rx, cy - ry, rx * 2, ry * 2);
-  // reflected clouds / sun glints
-  glow(ctx, cx + 180, cy - 28, 240, '#ffe4ae', 0.5);
-  ctx.fillStyle = 'rgba(255,233,190,0.32)';
-  for (let i = 0; i < 4; i++) {
+  ctx.fill();
+  // sun-warmed sand texture strokes
+  ctx.strokeStyle = 'rgba(255,206,140,0.1)';
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  for (let k = 0; k < 8; k++) {
+    const yy = 860 + k * 26;
     ctx.beginPath();
-    ctx.ellipse(cx - 240 + i * 190 + Math.sin(t * 0.8 + i) * 22, cy - 70 + i * 24, 132, 22, -0.06, 0, TAU);
-    ctx.fill();
-  }
-  // reflected eagle (tiny white bird silhouette)
-  ctx.save();
-  ctx.translate(cx + 72, cy - 32 + Math.sin(t * 1.2) * 5);
-  ctx.scale(1, 0.55);
-  ctx.globalAlpha *= 0.72;
-  eagle(ctx, 0, 0, 150, { flap: t * 2.2, rot: -0.04, glowAlpha: 0.45 });
-  ctx.restore();
-  // ripples
-  ripples(ctx, cx + 26, cy + 20, rx * 0.86, t, '#e7f0f4', 0.55, 6, 0.34, 0.26);
-  ripples(ctx, cx - 190, cy + 50, rx * 0.36, t + 1.4, '#dfe9ee', 0.4, 4, 0.5, 0.24);
-  // dark edge inside pool
-  ctx.strokeStyle = 'rgba(12,16,24,0.55)';
-  ctx.lineWidth = 22;
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, rx - 6, ry - 4, -0.03, 0, TAU);
-  ctx.stroke();
-  ctx.restore();
-  // pool rim
-  ctx.strokeStyle = 'rgba(245,214,162,0.38)';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.ellipse(cx, cy - 2, rx + 8, ry + 7, -0.03, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // child crouching at the pool edge, left
-  guoJing(ctx, 548, 808, 0.6, {
-    color: '#403127',
-    color2: '#1a130f',
-    rim: '#ffd79b',
-    rimAlpha: 0.6,
-    cloak: false,
-    t,
-    phase: 0.5,
-    pose: 'kneel',
-  });
-  // a dropped pebble ripple source at centre
-  const hit = 30.05;
-  if (t > hit - 0.2) {
-    const dropP = clamp((t - (hit - 0.2)) / 0.2);
-    if (t < hit) {
-      // falling droplet
-      const dy = lerp(cy - 260, cy, dropP);
-      ctx.fillStyle = '#d9eef8';
-      ctx.beginPath();
-      ctx.ellipse(cx - 10, dy, 5, 9, 0, 0, TAU);
-      ctx.fill();
-    }
-  }
-  // sand foreground ripples
-  ctx.strokeStyle = 'rgba(255,224,176,0.16)';
-  ctx.lineWidth = 2;
-  for (let k = 0; k < 5; k++) {
-    ctx.beginPath();
-    ctx.ellipse(960, 880 + k * 28, 700 - k * 80, 26, 0, 0.08 * Math.PI, 0.92 * Math.PI);
+    const x0 = 90 + (k % 3) * 190;
+    const x1 = 1640 - (k % 4) * 150;
+    ctx.moveTo(x0, yy);
+    ctx.quadraticCurveTo((x0 + x1) / 2, yy - 18 - (k % 3) * 6, x1, yy - 2);
     ctx.stroke();
   }
+
+  // ===== pool =====
+  const poolPath = () => {
+    ctx.beginPath();
+    ctx.moveTo(430, 716);
+    ctx.bezierCurveTo(470, 640, 700, 612, 980, 616);
+    ctx.bezierCurveTo(1250, 612, 1470, 640, 1528, 706);
+    ctx.bezierCurveTo(1572, 756, 1460, 816, 1190, 838);
+    ctx.bezierCurveTo(990, 854, 720, 848, 560, 826);
+    ctx.bezierCurveTo(440, 808, 402, 760, 430, 716);
+    ctx.closePath();
+  };
+  // outer wet-sand halo
+  ctx.save();
+  ctx.strokeStyle = 'rgba(28,18,11,0.5)';
+  ctx.lineWidth = 34;
+  poolPath();
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,208,146,0.28)';
+  ctx.lineWidth = 6;
+  poolPath();
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.save();
+  poolPath();
+  ctx.clip();
+  const poolCx = 980;
+  const poolCy = 730;
+  // reflected sky gradient (deep at top, warm at bottom)
+  ctx.fillStyle = linear(ctx, 0, 612, 0, 850, [
+    [0, '#16385e'],
+    [0.28, '#2a5f8c'],
+    [0.55, '#5f8fa9'],
+    [0.76, '#d0a878'],
+    [1, '#edc084'],
+  ]);
+  ctx.fillRect(380, 600, 1240, 270);
+  // darker depth at the far & left edges
+  ctx.fillStyle = radial(ctx, poolCx, poolCy + 30, 120, poolCx, poolCy + 20, 640, [
+    [0, 'rgba(6,20,38,0)'],
+    [0.7, 'rgba(6,20,38,0.16)'],
+    [1, 'rgba(4,14,28,0.5)'],
+  ]);
+  ctx.fillRect(380, 590, 1240, 290);
+  // reflected sun path (shimmering column)
+  for (let i = 0; i < 16; i++) {
+    const yy = 648 + i * 12;
+    const ww = 44 + (i % 4) * 16 + Math.sin(t * 1.6 + i * 1.1) * 10;
+    ctx.fillStyle = `rgba(255,226,176,${0.34 - i * 0.017})`;
+    ctx.beginPath();
+    ctx.ellipse(sunX + Math.sin(t * 1.1 + i * 0.7) * 14 - 14, yy, ww, 4.2, 0, 0, TAU);
+    ctx.fill();
+  }
+  // reflected clouds (soft, flattened)
+  ctx.fillStyle = 'rgba(255,240,214,0.2)';
+  for (let i = 0; i < 5; i++) {
+    const cxr = 560 + i * 200 + Math.sin(t * 0.5 + i) * 20;
+    ctx.beginPath();
+    ctx.ellipse(cxr, 672 + (i % 2) * 26, 128 - (i % 3) * 18, 16, -0.04, 0, TAU);
+    ctx.fill();
+  }
+  // reflected eagle: inverted, wobbling gently with the water
+  ctx.save();
+  ctx.translate(1060 + Math.sin(t * 0.7) * 10, 664);
+  ctx.scale(1, -0.42);
+  ctx.rotate(Math.sin(t * 0.9) * 0.04);
+  ctx.globalAlpha *= 0.62;
+  eagle(ctx, 0, 0, 168, { flap: t * 1.9 + 1.2, rot: -0.05, glowAlpha: 0.4, alpha: 0.9 });
+  ctx.restore();
+  // soft reflection bands to break the image into water
+  ctx.fillStyle = 'rgba(210,228,238,0.08)';
+  for (let i = 0; i < 6; i++) {
+    ctx.beginPath();
+    ctx.ellipse(poolCx + Math.sin(t * 0.6 + i) * 60, 634 + i * 34, 420 - i * 30, 6, 0, 0, TAU);
+    ctx.fill();
+  }
+  // expanding ripples from the drop point
+  const dropX = 1004;
+  const dropY = 704;
+  const hit = 30.0;
+  const rippleBoost = t > hit ? 1 : 0.55;
+  ctx.save();
+  for (let i = 0; i < 6; i++) {
+    const p = ((t - 29.7) * 0.26 * rippleBoost + i / 6) % 1;
+    if (p < 0) continue;
+    const rr = 24 + p * 380;
+    const a = (1 - p) * Math.min(1, p * 7) * 0.62;
+    ctx.strokeStyle = rgba('#f2f7fa', a);
+    ctx.lineWidth = 2.6 - p * 1.4;
+    ctx.beginPath();
+    ctx.ellipse(dropX, dropY + Math.sin(i * 2) * 4, rr, rr * 0.27, 0, 0, TAU);
+    ctx.stroke();
+  }
+  // ripples near the child's hand
+  for (let i = 0; i < 4; i++) {
+    const p = (t * 0.42 + i / 4) % 1;
+    const rr = 14 + p * 150;
+    ctx.strokeStyle = rgba('#eef6fa', (1 - p) * 0.5);
+    ctx.lineWidth = 2.2 - p;
+    ctx.beginPath();
+    ctx.ellipse(704, 770, rr, rr * 0.26, 0, 0, TAU);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // water glints
+  for (let i = 0; i < 28; i++) {
+    const gx = 470 + rand(91, i) * 1020;
+    const gy = 640 + rand(93, i) * 190;
+    const tw = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * (1.6 + rand(95, i) * 2) + i * 2));
+    ctx.fillStyle = rgba('#fbf7ea', 0.5 * tw);
+    ctx.beginPath();
+    ctx.ellipse(gx, gy, 5 + rand(97, i) * 8, 1.5, 0, 0, TAU);
+    ctx.fill();
+  }
+  // inner rim shadow
+  ctx.strokeStyle = 'rgba(10,14,20,0.5)';
+  ctx.lineWidth = 20;
+  poolPath();
+  ctx.stroke();
+  ctx.restore();
+
+  // falling droplet just before it hits
+  if (t > hit - 0.24 && t < hit + 0.02) {
+    const dropP = clamp((t - (hit - 0.24)) / 0.24);
+    const dy = lerp(dropY - 250, dropY, dropP * dropP);
+    ctx.fillStyle = 'rgba(226,242,250,0.92)';
+    ctx.beginPath();
+    ctx.ellipse(dropX, dy, 4.4, 8.6, 0, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(226,242,250,0.4)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(dropX, dy - 14);
+    ctx.lineTo(dropX, dy - 44);
+    ctx.stroke();
+  } else if (t >= hit && t < hit + 0.3) {
+    // splash crown
+    const sp = (t - hit) / 0.3;
+    ctx.strokeStyle = rgba('#eef7fb', (1 - sp) * 0.8);
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    for (let k = -2; k <= 2; k++) {
+      ctx.beginPath();
+      ctx.moveTo(dropX + k * 5, dropY);
+      ctx.quadraticCurveTo(dropX + k * 14, dropY - 16 - (2 - Math.abs(k)) * 8, dropX + k * 24 * (0.5 + sp), dropY - 6 - (2 - Math.abs(k)) * 8 * sp - 10 * (1 - sp));
+      ctx.stroke();
+    }
+  }
+
+  // ===== reeds & grass around the banks =====
+  for (let i = 0; i < 7; i++) {
+    reed(ctx, 1500 + i * 26 + Math.sin(i * 2.1) * 12, 760 + (i % 3) * 16, 150 + (i % 4) * 34, t, 11 + i, 0.92);
+  }
+  for (let i = 0; i < 5; i++) {
+    reed(ctx, 420 + i * 20, 744 + (i % 2) * 14, 118 + (i % 3) * 22, t, 21 + i, 0.8);
+  }
+  const tufts: Array<[number, number, number, string, number]> = [
+    [90, 880, 74, '#241c12', 31],
+    [250, 830, 54, '#2c2216', 33],
+    [330, 900, 64, '#1f180f', 35],
+    [1640, 892, 76, '#221a11', 37],
+    [1780, 846, 58, '#2a2015', 39],
+    [1840, 940, 66, '#1c150e', 41],
+    [690, 878, 46, '#2d2317', 43],
+    [1300, 904, 52, '#211910', 45],
+    [1420, 862, 44, '#2c2216', 47],
+    [1180, 962, 60, '#19130d', 49],
+  ];
+  for (const [gx, gy, gs, gc, gseed] of tufts) grassTuft(ctx, gx, gy, gs, t, gc, gseed, 0.92);
+  // stones near the water edge
+  const stones: Array<[number, number, number, number]> = [
+    [600, 836, 26, 13],
+    [642, 846, 16, 8],
+    [1384, 840, 24, 12],
+    [1330, 856, 15, 8],
+    [470, 790, 18, 9],
+  ];
+  for (const [sx, sy, rx, ry] of stones) {
+    ctx.fillStyle = '#3a2c20';
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, rx, ry, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,206,140,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(sx - rx * 0.2, sy - ry * 0.4, rx * 0.6, ry * 0.4, 0, 0, TAU);
+    ctx.fill();
+  }
+
+  // ===== crouching child at the water's edge =====
+  crouchingChild(ctx, 556, 822, 1.3, t, 0.6 + 0.4 * Math.sin(t * 0.8));
+
+  // warm dust motes / fireflies
+  dots(ctx, t, 77, 26, { x0: 200, x1: 1720, y0: 500, y1: 860, color: '#ffe0a8', alpha: 0.3, minR: 0.7, maxR: 2.4, driftX: 10, driftY: -8, twinkle: 0.8 });
   // vignette
-  ctx.fillStyle = radial(ctx, 960, 650, 240, 960, 600, 1200, [
+  ctx.fillStyle = radial(ctx, 960, 660, 260, 960, 620, 1220, [
     [0, 'rgba(0,0,0,0)'],
-    [0.7, 'rgba(20,10,5,0.18)'],
-    [1, 'rgba(8,5,3,0.7)'],
+    [0.68, 'rgba(18,10,5,0.2)'],
+    [1, 'rgba(7,4,2,0.74)'],
   ]);
   ctx.fillRect(0, 0, 1920, 1080);
   ctx.restore();
@@ -678,9 +1432,12 @@ function motherNight(ctx: CanvasRenderingContext2D, t: number, alpha: number): v
     [0.82, '#38281d'],
     [1, '#140c08'],
   ]);
-  stars(ctx, t, 17, 150, 480, 0.8);
+  stars(ctx, t, 17, 190, 500, 0.85);
+  cloudBand(ctx, 1020, 240, 620, 86, '#6f93ba', 0.14, 7);
+  cloudBand(ctx, 1380, 320, 480, 68, '#6f93ba', 0.1, 12);
   // crescent moon
-  glow(ctx, 1620, 175, 200, '#bcd8f0', 0.26);
+  glow(ctx, 1620, 175, 240, '#a9c9e8', 0.28);
+  glow(ctx, 1620, 175, 110, '#d0e4f6', 0.34);
   ctx.fillStyle = 'rgba(235,241,240,0.86)';
   ctx.beginPath();
   ctx.arc(1620, 175, 36, 0, TAU);
@@ -705,8 +1462,35 @@ function motherNight(ctx: CanvasRenderingContext2D, t: number, alpha: number): v
     ctx.quadraticCurveTo(220, -180, 230, 0);
     ctx.closePath();
     ctx.fill();
-    glow(ctx, 0, -20, 150, '#ffb359', 0.3);
-    ctx.fillStyle = 'rgba(240,168,84,0.85)';
+    // roof rim + lattice band
+    ctx.strokeStyle = 'rgba(130,160,190,0.2)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-212, -30);
+    ctx.quadraticCurveTo(-196, -176, -4, -232);
+    ctx.quadraticCurveTo(190, -190, 212, -34);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(110,140,170,0.14)';
+    ctx.lineWidth = 2.4;
+    for (let k = -4; k <= 4; k++) {
+      ctx.beginPath();
+      ctx.moveTo(k * 12, -232);
+      ctx.quadraticCurveTo(k * 46, -130, k * 62, 0);
+      ctx.stroke();
+    }
+    // crown ring at the top
+    ctx.strokeStyle = 'rgba(150,178,204,0.24)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(0, -236, 34, 9, 0, 0, TAU);
+    ctx.stroke();
+    // inner warm light from the door
+    glow(ctx, 0, -20, 170, '#ffb359', 0.34);
+    ctx.fillStyle = linear(ctx, 0, -128, 0, 0, [
+      [0, '#ffd489'],
+      [0.5, '#ee9a45'],
+      [1, '#8a3c18'],
+    ]);
     ctx.beginPath();
     ctx.moveTo(-32, 0);
     ctx.lineTo(-22, -110);
@@ -714,6 +1498,23 @@ function motherNight(ctx: CanvasRenderingContext2D, t: number, alpha: number): v
     ctx.lineTo(34, 0);
     ctx.closePath();
     ctx.fill();
+    // door frame + lattice
+    ctx.strokeStyle = 'rgba(26,13,8,0.7)';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(0, -118);
+    ctx.lineTo(0, 0);
+    ctx.moveTo(-28, -58);
+    ctx.lineTo(30, -56);
+    ctx.stroke();
+    ctx.strokeStyle = '#0d1722';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(-32, 0);
+    ctx.lineTo(-22, -110);
+    ctx.quadraticCurveTo(0, -128, 24, -108);
+    ctx.lineTo(34, 0);
+    ctx.stroke();
     ctx.restore();
   }
   // dunes
@@ -769,23 +1570,22 @@ function motherNight(ctx: CanvasRenderingContext2D, t: number, alpha: number): v
   });
   ctx.restore();
 
-  // sigh: a pale breath curling away from the mother
-  const sighA = smoothstep(32.0, 32.7, t) * (1 - smoothstep(34.0, 34.6, t));
+  // sigh: a pale breath curling up and away from the mother's lips
+  const sighA = smoothstep(32.0, 32.8, t) * (1 - smoothstep(34.1, 34.7, t));
   if (sighA > 0.01) {
-    const p = clamp((t - 31.95) / 2.5);
+    const p = clamp((t - 31.95) / 2.6);
     ctx.save();
-    ctx.globalAlpha = sighA * 0.8;
-    ctx.strokeStyle = 'rgba(232,214,184,0.4)';
-    ctx.lineWidth = 9;
+    ctx.globalAlpha = sighA * 0.62;
     ctx.lineCap = 'round';
     for (let k = 0; k < 3; k++) {
-      const x0 = 938 - p * (170 + k * 28);
-      const y0 = 438 - p * (130 + k * 24) - k * 20;
+      const x0 = 1002 - p * (108 + k * 24);
+      const y0 = 486 - p * (138 + k * 24) - k * 14;
+      ctx.strokeStyle = `rgba(236,222,198,${0.34 - k * 0.08})`;
+      ctx.lineWidth = 7 - k * 1.6;
       ctx.beginPath();
-      ctx.moveTo(1000, 466 + k * 8);
-      ctx.bezierCurveTo(944, 446 - k * 10, x0 + 70, y0 + 20, x0, y0 + Math.sin(t * 2.2 + k) * 16);
+      ctx.moveTo(1082, 548 + k * 4);
+      ctx.bezierCurveTo(1058 - p * 22, 528 - k * 8, x0 + 46 + Math.sin(t * 1.6 + k) * 12, y0 + 30, x0, y0 + Math.sin(t * 2.2 + k) * 14);
       ctx.stroke();
-      ctx.lineWidth *= 0.68;
     }
     ctx.restore();
   }
@@ -845,8 +1645,9 @@ function skyAndEagle(ctx: CanvasRenderingContext2D, t: number, alpha: number): v
     }
     ctx.restore();
   }
-  // soft halo behind eagle
-  glow(ctx, ex + 24, ey + 8, 300, '#f3e7ca', 0.22);
+  // soft halo + god rays fanning out behind the eagle
+  glow(ctx, ex + 24, ey + 8, 320, '#f3e7ca', 0.24);
+  rays(ctx, ex + 20, ey + 6, 760, 18, '#cfe6fb', 0.2, t, 0.02, 5, 0.34);
   eagle(ctx, ex, ey, span, {
     flap: t * 1.9,
     rot,
@@ -868,6 +1669,10 @@ function skyAndEagle(ctx: CanvasRenderingContext2D, t: number, alpha: number): v
 
   // small pair of far birds
   farBirds(ctx, t, 360, 430, 0.8, 4, 'rgba(230,241,250,0.5)');
+  // drifting cloud sea near the horizon
+  cloudBand(ctx, -60, 860, 760, 120, '#a9cbe6', 0.14, 17);
+  cloudBand(ctx, 1120, 900, 900, 140, '#b9d6ec', 0.16, 23);
+  cloudBand(ctx, 320, 760, 560, 84, '#a9cbe6', 0.08, 29);
 
   // dune horizon + mother and child looking up (small)
   ctx.fillStyle = '#071019';
@@ -898,6 +1703,12 @@ function skyAndEagle(ctx: CanvasRenderingContext2D, t: number, alpha: number): v
     else ctx.lineTo(x, y);
   }
   ctx.stroke();
+  // wind-combed grass along the dune ridge
+  for (let i = 0; i < 16; i++) {
+    const gx = 520 + i * 88 + Math.sin(i * 2.3) * 24;
+    const gy = 1016 - 34 * Math.sin(gx * 0.0018 + 0.7) - 12 * Math.sin(gx * 0.005 + 2) + 4;
+    grassTuft(ctx, gx, gy, 28 + (i % 4) * 9, t, '#0d1a26', 61 + i, 0.95);
+  }
 
   // deep blue vignette
   ctx.fillStyle = radial(ctx, 980, 520, 320, 980, 520, 1250, [
