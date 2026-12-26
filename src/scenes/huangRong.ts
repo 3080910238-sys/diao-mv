@@ -83,6 +83,62 @@ function townSilhouette(
   }
 }
 
+/** dense autumn foliage: many small warm leaves clustered in soft glowing masses */
+function autumnCanopy(ctx: CanvasRenderingContext2D, clumps: Array<[number, number, number]>, seed: number, t: number): void {
+  const palette = ['#f8cf80', '#f0b25b', '#e09246', '#cb6d38', '#ae4f30', '#8c3e29'];
+  for (const [ccx, ccy, rr] of clumps) {
+    // soft depth glows (no hard blob edges)
+    glow(ctx, ccx + rr * 0.08, ccy + rr * 0.14, rr * 1.16, '#743417', 0.34);
+    glow(ctx, ccx - rr * 0.12, ccy - rr * 0.14, rr * 0.95, '#e0964a', 0.22);
+    const n = Math.round(24 + rr * 0.13);
+    for (let k = 0; k < n; k++) {
+      const ang = rand(seed + ccx, k * 3) * TAU;
+      const dist = Math.sqrt(rand(seed + 3, k * 3 + ccx)) * rr * 0.96;
+      const px = ccx + Math.cos(ang) * dist * 1.04;
+      const py = ccy + Math.sin(ang) * dist * 0.56;
+      // higher & leftward leaves catch more light
+      const depth = clamp(0.52 + (Math.sin(ang) * -0.28) + (dist / rr) * -0.12 + (rand(seed + 5, k + ccx) - 0.5) * 0.42);
+      const ci = Math.min(palette.length - 1, Math.floor(depth * palette.length + rand(seed + 7, k + ccx) * 1.2));
+      const sz = 11 + rand(seed + 9, k + ccx * 2) * 15;
+      const rot = rand(seed + 11, k + ccx) * TAU + Math.sin(t * 0.9 + k) * 0.12;
+      const sway = Math.sin(t * 0.8 + k * 0.7 + ccx) * 3;
+      ctx.save();
+      ctx.translate(px + sway, py);
+      ctx.rotate(rot);
+      ctx.globalAlpha = 0.8 + rand(seed + 13, k) * 0.2;
+      ctx.fillStyle = palette[ci];
+      ctx.beginPath();
+      ctx.moveTo(-sz, 0);
+      ctx.quadraticCurveTo(-sz * 0.2, -sz * 0.72, sz, -sz * 0.05);
+      ctx.quadraticCurveTo(-sz * 0.1, sz * 0.62, -sz, 0);
+      ctx.closePath();
+      ctx.fill();
+      // lit upper edge
+      ctx.fillStyle = 'rgba(255,238,192,0.26)';
+      ctx.beginPath();
+      ctx.ellipse(-sz * 0.08, -sz * 0.26, sz * 0.6, sz * 0.15, -0.1, 0, TAU);
+      ctx.fill();
+      // midrib
+      ctx.strokeStyle = 'rgba(88,40,18,0.34)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-sz * 0.84, 0);
+      ctx.lineTo(sz * 0.8, -sz * 0.04);
+      ctx.stroke();
+      ctx.restore();
+    }
+    // bright accents on the lit side
+    for (let k = 0; k < 5; k++) {
+      const px = ccx - rr * 0.3 + (rand(seed + 17, k + ccx) - 0.5) * rr;
+      const py = ccy - rr * 0.2 + (rand(seed + 19, k + ccx) - 0.5) * rr * 0.5;
+      ctx.fillStyle = 'rgba(255,228,164,0.5)';
+      ctx.beginPath();
+      ctx.ellipse(px, py + Math.sin(t + k) * 3, 8, 3.4, rand(seed + 21, k + ccx) * 3, 0, TAU);
+      ctx.fill();
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Phase A: autumn lane, a traveller alone
 // ---------------------------------------------------------------------------
@@ -211,25 +267,17 @@ function autumnLane(ctx: CanvasRenderingContext2D, t: number, alpha: number): vo
     ctx.quadraticCurveTo(bx, by, cx, cy);
     ctx.stroke();
   }
-  // autumn canopy clumps
-  const clumps: Array<[number, number, number, string]> = [
-    [1780, 170, 220, 'rgba(197,112,53,0.8)'],
-    [1520, 140, 240, 'rgba(214,140,61,0.8)'],
-    [1250, 210, 190, 'rgba(173,88,45,0.72)'],
-    [1880, 310, 170, 'rgba(191,100,48,0.72)'],
-    [1400, 80, 170, 'rgba(226,162,76,0.64)'],
-    [1690, 280, 160, 'rgba(221,148,67,0.6)'],
+  // autumn canopy: dense warm leaves in soft clusters
+  const clumps: Array<[number, number, number]> = [
+    [1780, 170, 190],
+    [1520, 140, 210],
+    [1260, 210, 170],
+    [1870, 310, 140],
+    [1400, 84, 140],
+    [1670, 280, 140],
+    [1110, 290, 100],
   ];
-  for (const [ccx, ccy, rr, col] of clumps) {
-    ctx.fillStyle = col;
-    for (let k = 0; k < 9; k++) {
-      const px = ccx + (rand(7, k + ccx) - 0.5) * rr * 1.7;
-      const py = ccy + (rand(9, k + ccx) - 0.5) * rr * 0.9;
-      ctx.beginPath();
-      ctx.ellipse(px, py, rr * (0.22 + rand(11, k + ccx) * 0.22), rr * (0.14 + rand(13, k + ccx) * 0.12), rand(15, k + ccx) * 2, 0, TAU);
-      ctx.fill();
-    }
-  }
+  autumnCanopy(ctx, clumps, 7, t);
   ctx.restore();
 
   // indifferent passers-by, paired and blurred
@@ -608,33 +656,43 @@ function sharingScene(ctx: CanvasRenderingContext2D, t: number, alpha: number): 
     ctx.quadraticCurveTo(bx, by, cx, cy);
     ctx.stroke();
   }
-  // trunk highlight
+  // trunk highlight + bark strokes
   ctx.strokeStyle = 'rgba(226,168,94,0.26)';
   ctx.lineWidth = 15;
   ctx.beginPath();
   ctx.moveTo(1322, 936);
   ctx.bezierCurveTo(1292, 704, 1388, 508, 1452, 334);
   ctx.stroke();
-  // canopy clumps
-  const clumps: Array<[number, number, number, string]> = [
-    [1740, 170, 240, 'rgba(206,126,56,0.84)'],
-    [1480, 140, 255, 'rgba(219,150,65,0.86)'],
-    [1180, 230, 210, 'rgba(171,91,46,0.74)'],
-    [1880, 310, 170, 'rgba(192,104,48,0.74)'],
-    [1310, 120, 160, 'rgba(233,172,84,0.7)'],
-    [1650, 320, 150, 'rgba(223,153,70,0.7)'],
-    [1000, 330, 110, 'rgba(184,105,52,0.6)'],
-  ];
-  for (const [ccx, ccy, rr, col] of clumps) {
-    ctx.fillStyle = col;
-    for (let k = 0; k < 8; k++) {
-      const px = ccx + (rand(17, k + ccx) - 0.5) * rr * 1.7;
-      const py = ccy + (rand(19, k + ccx) - 0.5) * rr * 0.85;
-      ctx.beginPath();
-      ctx.ellipse(px, py, rr * (0.2 + rand(21, k + ccx) * 0.22), rr * (0.13 + rand(23, k + ccx) * 0.1), rand(25, k + ccx) * 2, 0, TAU);
-      ctx.fill();
-    }
+  ctx.strokeStyle = 'rgba(6,10,12,0.55)';
+  ctx.lineWidth = 5;
+  for (const [ox, oy, len, rot] of [[1352, 880, 54, 0.1], [1346, 760, 48, -0.1], [1366, 650, 44, 0.16], [1400, 540, 36, -0.12], [1432, 440, 30, 0.1]] as Array<[number, number, number, number]>) {
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.rotate(rot);
+    ctx.beginPath();
+    ctx.moveTo(-len / 2, 0);
+    ctx.quadraticCurveTo(0, 6, len / 2, 0);
+    ctx.stroke();
+    ctx.restore();
   }
+  ctx.strokeStyle = 'rgba(226,168,94,0.22)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(1382, 900);
+  ctx.bezierCurveTo(1362, 760, 1400, 640, 1446, 520);
+  ctx.stroke();
+  // autumn canopy (dense little leaves)
+  const clumps: Array<[number, number, number]> = [
+    [1750, 170, 210],
+    [1480, 140, 220],
+    [1180, 230, 185],
+    [1890, 310, 150],
+    [1300, 118, 140],
+    [1660, 310, 135],
+    [990, 330, 95],
+    [1540, 350, 100],
+  ];
+  autumnCanopy(ctx, clumps, 17, t);
   ctx.restore();
 
   // food stall on the left, glowing warm
@@ -668,35 +726,89 @@ function sharingScene(ctx: CanvasRenderingContext2D, t: number, alpha: number): 
   ctx.fillRect(-270, 4, 520, 100);
   ctx.fillStyle = '#6e472a';
   ctx.fillRect(-292, -8, 566, 24);
-  // bamboo steamers
+  // bamboo steamers (three stacks, woven bands + warm glow)
   for (let st = 0; st < 3; st++) {
     const sx = 118 + st * 64;
     const sy = -8;
     for (let k = 0; k < 3; k++) {
-      glow(ctx, sx, sy - 36 - k * 42, 130, '#ffc270', 0.26);
-      ctx.fillStyle = k % 2 ? '#d2a362' : '#bb8a4d';
+      const ey = sy - k * 38;
+      glow(ctx, sx, ey - 12, 120, '#ffc270', 0.24);
+      // body (slightly domed top + rounded side)
+      const sg = ctx.createLinearGradient(sx - 60, ey - 20, sx + 60, ey + 14);
+      sg.addColorStop(0, k % 2 ? '#d8ad6c' : '#c4955a');
+      sg.addColorStop(0.5, k % 2 ? '#c19051' : '#ae7c44');
+      sg.addColorStop(1, '#7c5229');
+      ctx.fillStyle = sg;
       ctx.beginPath();
-      ctx.ellipse(sx, sy - k * 40, 66, 22, 0, 0, TAU);
+      ctx.ellipse(sx, ey, 58, 19, 0, 0, TAU);
       ctx.fill();
-      ctx.fillStyle = 'rgba(76,44,22,0.5)';
+      ctx.fillRect(sx - 58, ey, 116, 14);
       ctx.beginPath();
-      ctx.ellipse(sx, sy - k * 40 + 14, 62, 10, 0, 0, Math.PI);
+      ctx.ellipse(sx, ey + 14, 58, 19, 0, 0, Math.PI);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(242,211,156,0.45)';
+      // shading under the rim
+      ctx.fillStyle = 'rgba(60,34,16,0.45)';
+      ctx.beginPath();
+      ctx.ellipse(sx, ey + 16, 56, 9, 0, 0, Math.PI);
+      ctx.fill();
+      // woven side bands
+      ctx.strokeStyle = 'rgba(72,42,20,0.45)';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.ellipse(sx, sy - k * 40, 64, 20, 0, Math.PI, TAU);
+      ctx.ellipse(sx, ey + 8, 58, 18, 0, 0.08, Math.PI - 0.08);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(250,226,178,0.36)';
+      ctx.lineWidth = 2.4;
+      for (let w = -3; w <= 3; w++) {
+        const wx = sx + w * 16;
+        ctx.beginPath();
+        ctx.moveTo(wx, ey + 3 + Math.abs(w) * 1.6);
+        ctx.lineTo(wx + 2, ey + 22 + Math.abs(w) * 1.2);
+        ctx.stroke();
+      }
+      // rim
+      ctx.strokeStyle = 'rgba(248,222,172,0.62)';
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.ellipse(sx, ey, 57, 18.5, 0, Math.PI, TAU);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(60,34,16,0.5)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.ellipse(sx, ey, 57, 18.5, 0, 0, Math.PI);
       ctx.stroke();
     }
-    // steam
-    ctx.strokeStyle = 'rgba(245,231,207,0.24)';
-    ctx.lineWidth = 15;
+    // domed woven lid on top
+    const ly = sy - 3 * 38;
+    ctx.fillStyle = '#b9884e';
+    ctx.beginPath();
+    ctx.ellipse(sx, ly - 2, 54, 20, 0, Math.PI, TAU);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(250,224,174,0.4)';
+    ctx.beginPath();
+    ctx.ellipse(sx - 12, ly - 15, 24, 8, -0.2, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(72,42,20,0.45)';
+    ctx.lineWidth = 2.2;
+    for (let w = -2; w <= 2; w++) {
+      ctx.beginPath();
+      ctx.ellipse(sx, ly - 2, Math.abs(w) * 18 + 2, 18, 0, Math.PI, TAU);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#7d5327';
+    ctx.beginPath();
+    ctx.ellipse(sx, ly - 22, 9, 5, 0, 0, TAU);
+    ctx.fill();
+    // steam wisps rising
+    ctx.strokeStyle = 'rgba(246,232,208,0.22)';
+    ctx.lineWidth = 12;
     ctx.lineCap = 'round';
     for (let k = 0; k < 2; k++) {
-      const sxx = sx - 18 + k * 36;
+      const sxx = sx - 16 + k * 32;
       ctx.beginPath();
-      ctx.moveTo(sxx, -160 - k * 8);
-      ctx.bezierCurveTo(sxx - 44, -250 + Math.sin(t * 1.6 + st + k) * 24, sxx + 44, -330, sxx + Math.sin(t * 1.3 + st + k) * 28, -430);
+      ctx.moveTo(sxx, ly - 34 - k * 6);
+      ctx.bezierCurveTo(sxx - 36, ly - 108 + Math.sin(t * 1.6 + st + k) * 20, sxx + 36, ly - 180, sxx + Math.sin(t * 1.3 + st + k) * 24, ly - 250);
       ctx.stroke();
     }
   }
@@ -735,6 +847,21 @@ function sharingScene(ctx: CanvasRenderingContext2D, t: number, alpha: number): 
   ctx.fillRect(lx - 17, ly + 36, 34, 8);
   ctx.restore();
 
+  // fallen leaves scattered on the cobbles under the tree
+  for (let i = 0; i < 26; i++) {
+    const lx = 1020 + rand(81, i) * 760;
+    const ly = 900 + rand(83, i) * 124;
+    ctx.save();
+    ctx.translate(lx, ly);
+    ctx.rotate(rand(85, i) * TAU);
+    ctx.fillStyle = ['#d9863d', '#b9542f', '#e8b25c', '#a1432b'][i % 4];
+    ctx.globalAlpha = 0.5 + rand(87, i) * 0.35;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 11 + rand(89, i) * 8, 4 + rand(91, i) * 2, 0, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+
   // interactions
   const offer = smoothstep(81.98, 82.72, t);
   const reach = smoothstep(82.28, 83.02, t) - 0.32 * smoothstep(83.25, 83.9, t);
@@ -757,6 +884,81 @@ function sharingScene(ctx: CanvasRenderingContext2D, t: number, alpha: number): 
       ctx.arc(921 + Math.cos(ang) * 34, 800 - pa * 24 + Math.sin(ang) * 24, 3, 0, TAU);
       ctx.fill();
     }
+  }
+
+  // puddle on the cobbles — glimpse of the real Huang Rong (drawn beneath the figures)
+  const refA = smoothstep(83.0, 83.8, t);
+  if (refA > 0.01) {
+    ctx.save();
+    ctx.globalAlpha = refA;
+    ctx.translate(700, 934);
+    // puddle
+    glow(ctx, 0, 0, 170, '#9ed8e2', 0.2);
+    ctx.fillStyle = '#18303c';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 136, 36, -0.02, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(239,229,208,0.36)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 136, 36, -0.02, 0, TAU);
+    ctx.stroke();
+    // reflected sky
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 132, 33, -0.02, 0, TAU);
+    ctx.clip();
+    ctx.fillStyle = linear(ctx, 0, -31, 0, 31, [
+      [0, '#274d62'],
+      [0.6, '#8db8bf'],
+      [1, '#e7c08e'],
+    ]);
+    ctx.fillRect(-150, -44, 300, 88);
+    // tiny true-face reflection: clean face, bright eyes, golden hairband
+    ctx.save();
+    ctx.translate(10 + Math.sin(t * 1.3) * 3, -2); ctx.scale(1.18, 1.18);
+    // hair
+    ctx.fillStyle = '#17161b';
+    ctx.beginPath();
+    ctx.ellipse(0, -2, 30, 30, 0, 0, TAU);
+    ctx.fill();
+    // face
+    ctx.fillStyle = '#f1d4b8';
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 19, 21, 0, 0, TAU);
+    ctx.fill();
+    // hair fringe
+    ctx.fillStyle = '#17161b';
+    ctx.beginPath();
+    ctx.moveTo(-22, -6);
+    ctx.quadraticCurveTo(-10, -28, 14, -22);
+    ctx.quadraticCurveTo(2, -13, -22, -6);
+    ctx.fill();
+    // golden hairband
+    ctx.strokeStyle = '#f4cd78';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-21, -18);
+    ctx.quadraticCurveTo(0, -29, 21, -18);
+    ctx.stroke();
+    // bright eyes
+    ctx.fillStyle = '#241816';
+    ctx.beginPath();
+    ctx.arc(-7, 0, 2.6, 0, TAU);
+    ctx.arc(8, 0, 2.6, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = '#9d5b52';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-5, 11);
+    ctx.quadraticCurveTo(1, 14, 7, 10);
+    ctx.stroke();
+    ctx.restore();
+    // ripples
+    ripples(ctx, 10, 0, 96, t, '#f4ecd8', 0.36, 3, 0.22, 0.26);
+    ctx.restore();
+    ctx.restore();
   }
 
   // girl first, then Guo Jing in front (he opens space for her)
@@ -816,81 +1018,6 @@ function sharingScene(ctx: CanvasRenderingContext2D, t: number, alpha: number): 
         ctx.fill();
       }
     }
-  }
-
-  // puddle reflection — glimpse of the real Huang Rong
-  const refA = smoothstep(83.0, 83.8, t);
-  if (refA > 0.01) {
-    ctx.save();
-    ctx.globalAlpha = refA;
-    ctx.translate(912, 838);
-    // puddle
-    glow(ctx, 0, 0, 170, '#9ed8e2', 0.2);
-    ctx.fillStyle = '#18303c';
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 104, 34, -0.02, 0, TAU);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(239,229,208,0.36)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 104, 34, -0.02, 0, TAU);
-    ctx.stroke();
-    // reflected sky
-    ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 100, 31, -0.02, 0, TAU);
-    ctx.clip();
-    ctx.fillStyle = linear(ctx, 0, -31, 0, 31, [
-      [0, '#274d62'],
-      [0.6, '#8db8bf'],
-      [1, '#e7c08e'],
-    ]);
-    ctx.fillRect(-110, -40, 220, 80);
-    // tiny true-face reflection: clean face, bright eyes, golden hairband
-    ctx.save();
-    ctx.translate(10 + Math.sin(t * 1.3) * 3, -6);
-    // hair
-    ctx.fillStyle = '#17161b';
-    ctx.beginPath();
-    ctx.ellipse(0, -2, 30, 30, 0, 0, TAU);
-    ctx.fill();
-    // face
-    ctx.fillStyle = '#f1d4b8';
-    ctx.beginPath();
-    ctx.ellipse(0, 2, 19, 21, 0, 0, TAU);
-    ctx.fill();
-    // hair fringe
-    ctx.fillStyle = '#17161b';
-    ctx.beginPath();
-    ctx.moveTo(-22, -6);
-    ctx.quadraticCurveTo(-10, -28, 14, -22);
-    ctx.quadraticCurveTo(2, -13, -22, -6);
-    ctx.fill();
-    // golden hairband
-    ctx.strokeStyle = '#f4cd78';
-    ctx.lineWidth = 4;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-21, -18);
-    ctx.quadraticCurveTo(0, -29, 21, -18);
-    ctx.stroke();
-    // bright eyes
-    ctx.fillStyle = '#241816';
-    ctx.beginPath();
-    ctx.arc(-7, 0, 2.6, 0, TAU);
-    ctx.arc(8, 0, 2.6, 0, TAU);
-    ctx.fill();
-    ctx.strokeStyle = '#9d5b52';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(-5, 11);
-    ctx.quadraticCurveTo(1, 14, 7, 10);
-    ctx.stroke();
-    ctx.restore();
-    // ripples
-    ripples(ctx, 10, 0, 78, t, '#f4ecd8', 0.36, 3, 0.22, 0.28);
-    ctx.restore();
-    ctx.restore();
   }
 
   // falling autumn leaves, joined by peach petals as the heart glows
