@@ -25,6 +25,9 @@ import {
   windLines,
   snow,
   flame as drawFlame,
+  steam,
+  embers,
+  pine,
 } from '../art/common';
 import { guoJing, farBirds } from '../art/figures';
 
@@ -111,70 +114,371 @@ function officialSil(ctx: CanvasRenderingContext2D, x: number, y: number, s: num
   ctx.translate(x, y);
   if (flip) ctx.scale(-1, 1);
   ctx.scale(s, s);
-  const dismiss = Math.sin(t * (1.7 + (idx % 2) * 0.5) + idx * 1.6) * 0.5 + 0.5;
-  const g = ctx.createLinearGradient(-80, -300, 80, 20);
-  g.addColorStop(0, '#2a3039');
-  g.addColorStop(0.6, '#161a20');
-  g.addColorStop(1, '#090b0f');
-  // long official robe
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.moveTo(-84, 4);
-  ctx.quadraticCurveTo(-94, -120, -60, -206);
-  ctx.quadraticCurveTo(-26, -252, 22, -244);
-  ctx.quadraticCurveTo(68, -226, 86, -146);
-  ctx.quadraticCurveTo(106, -56, 112, 4);
-  ctx.closePath();
+  const dismiss = 0.5 + 0.5 * Math.sin(t * (1.9 + (idx % 2) * 0.45) + idx * 1.6);
+  const talk = 0.5 + 0.5 * Math.sin(t * 8 + idx * 2.1);
+  const sway = Math.sin(t * 1.3 + idx * 1.2) * 0.018;
+  const robeTone = idx === 0 ? ['#3c3a52', '#232437', '#0d0f18'] : idx === 1 ? ['#3c3148', '#241c30', '#0e0a16'] : ['#2a3c4c', '#182532', '#0a0f16'];
+  ctx.rotate(-0.02 + sway);
+
+  // ===== long official robe (wide, leaning back a little) =====
+  const robeG = ctx.createLinearGradient(-96, -320, 104, 12);
+  robeG.addColorStop(0, robeTone[0]);
+  robeG.addColorStop(0.42, robeTone[1]);
+  robeG.addColorStop(1, robeTone[2]);
+  const robePath = () => {
+    ctx.beginPath();
+    ctx.moveTo(-86, 8);
+    ctx.quadraticCurveTo(-100, -92, -70, -196);
+    ctx.quadraticCurveTo(-42, -256, 18, -252);
+    ctx.quadraticCurveTo(78, -236, 94, -146);
+    ctx.quadraticCurveTo(116, -56, 122, 8);
+    ctx.quadraticCurveTo(20, 22, -86, 8);
+    ctx.closePath();
+  };
+  ctx.fillStyle = robeG;
+  robePath();
   ctx.fill();
-  // official hat with wings
-  ctx.fillStyle = '#0e1014';
-  ctx.beginPath();
-  ctx.roundRect(-36, -330, 72, 56, 8);
-  ctx.fill();
-  ctx.fillRect(-106, -306, 58, 10);
-  ctx.fillRect(48, -306, 58, 10);
-  ctx.beginPath();
-  ctx.ellipse(0, -282, 34, 38, 0, 0, TAU);
-  ctx.fill();
-  // face/skin hint
-  ctx.fillStyle = '#a77d5e';
-  ctx.beginPath();
-  ctx.ellipse(0, -282, 25, 29, 0, 0, TAU);
-  ctx.fill();
-  // mouth open / laughing
-  ctx.fillStyle = '#2a1712';
-  ctx.beginPath();
-  ctx.ellipse(-4, -268, 7, 4 + dismiss * 3, 0, 0, TAU);
-  ctx.fill();
-  // dismissive sleeve/arm raised
-  const dir = idx % 2 === 0 ? 1 : -1;
-  const handX = dir * (88 + dismiss * 22);
-  const handY = -196 - dismiss * 64;
-  ctx.strokeStyle = '#20252d';
-  ctx.lineWidth = 34;
+  ctx.save();
+  robePath();
+  ctx.clip();
+  // warm rim from the left (Guo Jing's side / city fires)
+  ctx.fillStyle = linear(ctx, -96, 0, -20, 0, [
+    [0, 'rgba(255,180,100,0.3)'],
+    [1, 'rgba(255,180,100,0)'],
+  ]);
+  ctx.fillRect(-110, -270, 110, 300);
+  // deep folds
+  ctx.strokeStyle = 'rgba(4,6,10,0.45)';
+  ctx.lineWidth = 4;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(dir * 44, -196);
-  ctx.quadraticCurveTo(dir * (72 + dismiss * 20), -180, handX, handY);
+  ctx.moveTo(-36, -206);
+  ctx.quadraticCurveTo(-52, -110, -62, 8);
+  ctx.moveTo(26, -214);
+  ctx.quadraticCurveTo(40, -110, 48, 10);
+  ctx.moveTo(62, -190);
+  ctx.quadraticCurveTo(84, -96, 92, 6);
   ctx.stroke();
-  ctx.fillStyle = '#a77d5e';
+  ctx.strokeStyle = 'rgba(220,196,156,0.16)';
+  ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.ellipse(handX + dir * 8, handY - 4, 14, 12, 0, 0, TAU);
+  ctx.moveTo(-46, -200);
+  ctx.quadraticCurveTo(-62, -108, -72, 2);
+  ctx.stroke();
+  // gold hem band
+  ctx.strokeStyle = rgba(C.goldPale, 0.34);
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(-88, -10);
+  ctx.quadraticCurveTo(18, 4, 122, -8);
+  ctx.stroke();
+  ctx.restore();
+
+  // round collar + rank badge (补子) on the chest
+  ctx.strokeStyle = 'rgba(232,208,164,0.4)';
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(2, -246, 30, 0.25, Math.PI - 0.25);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(30,40,58,0.9)';
+  ctx.beginPath();
+  ctx.roundRect(-44, -208, 54, 50, 4);
   ctx.fill();
-  // sleeve edge
-  ctx.strokeStyle = 'rgba(232,192,122,0.4)';
+  ctx.strokeStyle = rgba(C.goldBright, 0.65);
+  ctx.lineWidth = 3;
+  ctx.strokeRect(-41, -205, 48, 44);
+  // stylized white crane on the badge
+  ctx.fillStyle = 'rgba(236,232,216,0.82)';
+  ctx.beginPath();
+  ctx.ellipse(-18, -182, 11, 6, -0.3, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(236,232,216,0.82)';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(-26, -184);
+  ctx.quadraticCurveTo(-30, -196, -24, -194);
+  ctx.stroke();
+  // belt with jade plaques
+  ctx.fillStyle = '#0d1118';
+  ctx.beginPath();
+  ctx.roundRect(-70, -152, 150, 16, 3);
+  ctx.fill();
+  ctx.fillStyle = rgba(C.goldBright, 0.8);
+  ctx.beginPath();
+  ctx.roundRect(-24, -153, 26, 18, 3);
+  ctx.fill();
+  ctx.fillStyle = '#7fb9a8';
+  ctx.beginPath();
+  ctx.roundRect(-19, -149, 16, 10, 2);
+  ctx.fill();
+  // hanging pouch / sash end
+  ctx.fillStyle = '#141822';
+  ctx.beginPath();
+  ctx.moveTo(34, -138);
+  ctx.lineTo(50, -134);
+  ctx.lineTo(56, -60);
+  ctx.lineTo(40, -66);
+  ctx.closePath();
+  ctx.fill();
+
+  // ===== far sleeve hanging behind =====
+  ctx.fillStyle = robeTone[2];
+  ctx.beginPath();
+  ctx.moveTo(70, -218);
+  ctx.quadraticCurveTo(120, -180, 116, -108);
+  ctx.quadraticCurveTo(100, -72, 74, -88);
+  ctx.quadraticCurveTo(82, -150, 58, -196);
+  ctx.closePath();
+  ctx.fill();
+
+  // ===== raised arm with broad sleeve, waving the warning away =====
+  const dir = idx % 2 === 0 ? 1 : -1;
+  const handX = dir * (106 + dismiss * 26);
+  const handY = -214 - dismiss * 58;
+  const elbowX = dir * (74 + dismiss * 14);
+  const elbowY = -182 - dismiss * 8;
+  ctx.strokeStyle = robeTone[1];
+  ctx.lineWidth = 40;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(dir * 42, -206);
+  ctx.quadraticCurveTo(elbowX, elbowY + 10, (elbowX + handX) / 2, (elbowY + handY) / 2);
+  ctx.stroke();
+  ctx.lineWidth = 30;
+  ctx.beginPath();
+  ctx.moveTo((elbowX + handX) / 2, (elbowY + handY) / 2);
+  ctx.lineTo(handX, handY);
+  ctx.stroke();
+  // broad hanging sleeve drape
+  ctx.fillStyle = robeTone[0];
+  ctx.beginPath();
+  ctx.moveTo((elbowX + handX) / 2 - dir * 8, (elbowY + handY) / 2 - 12);
+  ctx.quadraticCurveTo((elbowX + handX) / 2 - dir * 30, (elbowY + handY) / 2 + 40, (elbowX + handX) / 2 - dir * 10, (elbowY + handY) / 2 + 86);
+  ctx.quadraticCurveTo((elbowX + handX) / 2 + dir * 12, (elbowY + handY) / 2 + 40, (elbowX + handX) / 2 + dir * 8, (elbowY + handY) / 2 - 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = rgba(C.goldPale, 0.5);
   ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.moveTo(handX - 12, handY + 14);
-  ctx.lineTo(handX + 12, handY - 2);
+  ctx.moveTo((elbowX + handX) / 2 - dir * 2, (elbowY + handY) / 2 + 10);
+  ctx.lineTo(handX - dir * 10, handY + 12);
   ctx.stroke();
-  // warm rim
-  ctx.strokeStyle = 'rgba(255,186,106,0.46)';
-  ctx.lineWidth = 4;
+  // hand: open palm pushing away (or cup for the third official)
+  if (idx === 2) {
+    // wine cup held up
+    ctx.fillStyle = '#c99a6a';
+    ctx.beginPath();
+    ctx.ellipse(handX, handY, 15, 13, 0.2, 0, TAU);
+    ctx.fill();
+    glow(ctx, handX, handY - 28, 54, '#ffd07e', 0.42);
+    ctx.fillStyle = linear(ctx, handX - 18, 0, handX + 18, 0, [[0, '#f5d391'], [0.5, '#d9a559'], [1, '#9a6a33']]);
+    ctx.beginPath();
+    ctx.moveTo(handX - 18, handY - 44);
+    ctx.lineTo(handX + 18, handY - 44);
+    ctx.quadraticCurveTo(handX + 14, handY - 22, handX + 9, handY - 16);
+    ctx.lineTo(handX - 9, handY - 16);
+    ctx.quadraticCurveTo(handX - 14, handY - 22, handX - 18, handY - 44);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,244,212,0.86)';
+    ctx.beginPath();
+    ctx.ellipse(handX, handY - 44, 18, 5.4, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,214,150,0.7)';
+    ctx.beginPath();
+    ctx.ellipse(handX, handY - 44, 12, 3.2, 0, 0, TAU);
+    ctx.fill();
+  } else {
+    // dismissive open palm
+    ctx.fillStyle = '#b48764';
+    ctx.beginPath();
+    ctx.ellipse(handX + dir * 8, handY - 4, 15, 13, dir * 0.3, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = '#b48764';
+    ctx.lineWidth = 7;
+    for (let k = 0; k < 3; k++) {
+      ctx.beginPath();
+      ctx.moveTo(handX + dir * (12 + k * 2), handY - 10 + k * 5);
+      ctx.lineTo(handX + dir * (27 + k * 3), handY - 14 + k * 8);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255,214,170,0.34)';
+    ctx.beginPath();
+    ctx.ellipse(handX + dir * 10, handY - 7, 8, 5, dir * 0.4, 0, TAU);
+    ctx.fill();
+  }
+
+  // ===== head: haughty official gazing back over his shoulder =====
+  ctx.save();
+  ctx.translate(-2, -292);
+  // head-wrap / hat back
+  ctx.fillStyle = '#0c0e13';
   ctx.beginPath();
-  ctx.moveTo(22, -244);
-  ctx.quadraticCurveTo(68, -226, 86, -146);
+  ctx.ellipse(4, -6, 34, 32, 0.02, 0, TAU);
+  ctx.fill();
+  // neck
+  ctx.fillStyle = '#9b7152';
+  ctx.beginPath();
+  ctx.roundRect(-13, 20, 30, 26, 8);
+  ctx.fill();
+  // face (3/4 profile turned left, toward Guo Jing)
+  const faceG = ctx.createLinearGradient(-36, -20, 22, 28);
+  faceG.addColorStop(0, '#d0a47c');
+  faceG.addColorStop(0.55, '#b08461');
+  faceG.addColorStop(1, '#7e5b42');
+  ctx.fillStyle = faceG;
+  ctx.beginPath();
+  ctx.moveTo(-26, -16);
+  ctx.bezierCurveTo(-16, -34, 16, -34, 28, -14);
+  ctx.bezierCurveTo(34, 2, 28, 22, 14, 30);
+  ctx.bezierCurveTo(0, 36, -18, 30, -28, 16);
+  ctx.lineTo(-38, 4);
+  ctx.quadraticCurveTo(-42, -2, -34, -4);
+  ctx.closePath();
+  ctx.fill();
+  // jowl / double chin (well-fed official)
+  ctx.fillStyle = 'rgba(150,100,72,0.5)';
+  ctx.beginPath();
+  ctx.ellipse(-10, 24, 16, 8, 0.12, 0, TAU);
+  ctx.fill();
+  // sideburn + hair at temple
+  ctx.fillStyle = '#0e1015';
+  ctx.beginPath();
+  ctx.moveTo(20, -24);
+  ctx.quadraticCurveTo(34, -8, 30, 14);
+  ctx.quadraticCurveTo(22, 0, 12, -14);
+  ctx.closePath();
+  ctx.fill();
+  // ear
+  ctx.fillStyle = '#a67a58';
+  ctx.beginPath();
+  ctx.ellipse(24, 4, 6.5, 10, 0.2, 0, TAU);
+  ctx.fill();
+  // ===== official hat (展角幞头): rounded crown + two long stiff wings =====
+  ctx.fillStyle = '#0b0d12';
+  ctx.beginPath();
+  ctx.moveTo(-36, -22);
+  ctx.quadraticCurveTo(-40, -54, -8, -64);
+  ctx.quadraticCurveTo(26, -70, 40, -40);
+  ctx.quadraticCurveTo(46, -24, 40, -16);
+  ctx.quadraticCurveTo(4, -26, -36, -22);
+  ctx.closePath();
+  ctx.fill();
+  // raised back of cap
+  ctx.beginPath();
+  ctx.moveTo(-6, -60);
+  ctx.quadraticCurveTo(4, -82, 20, -78);
+  ctx.quadraticCurveTo(30, -70, 26, -56);
+  ctx.closePath();
+  ctx.fill();
+  // long horizontal wings (one toward Guo Jing, one behind)
+  ctx.strokeStyle = '#0b0d12';
+  ctx.lineWidth = 9;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-28, -34);
+  ctx.lineTo(-104 - dismiss * 8, -38 - dismiss * 5);
+  ctx.moveTo(30, -34);
+  ctx.lineTo(106, -30 + dismiss * 4);
   ctx.stroke();
+  ctx.strokeStyle = 'rgba(190,150,90,0.38)';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(-30, -38);
+  ctx.lineTo(-100 - dismiss * 8, -42 - dismiss * 5);
+  ctx.stroke();
+  // hat band
+  ctx.strokeStyle = rgba(C.goldBright, 0.72);
+  ctx.lineWidth = 4.6;
+  ctx.beginPath();
+  ctx.moveTo(-36, -23);
+  ctx.quadraticCurveTo(2, -28, 40, -17);
+  ctx.stroke();
+  ctx.fillStyle = '#7fb9a8';
+  ctx.beginPath();
+  ctx.arc(-10, -28, 4.6, 0, TAU);
+  ctx.fill();
+
+  // ===== face features: raised brow, squinting eye, moustache, laughing mouth =====
+  ctx.strokeStyle = '#221610';
+  ctx.lineWidth = 3.4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-28, -10);
+  ctx.quadraticCurveTo(-20, -18, -8, -12);
+  ctx.stroke();
+  // squinting eye (disdainful arc)
+  ctx.lineWidth = 2.8;
+  ctx.beginPath();
+  ctx.moveTo(-26, -2);
+  ctx.quadraticCurveTo(-18, 2.4, -10, -1);
+  ctx.stroke();
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(-12, -8);
+  ctx.lineTo(-6, -7);
+  ctx.stroke();
+  // nose
+  ctx.strokeStyle = 'rgba(110,72,48,0.62)';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(-32, -4);
+  ctx.quadraticCurveTo(-40, 4, -34, 8);
+  ctx.lineTo(-28, 7);
+  ctx.stroke();
+  // moustache (two drooping strokes)
+  ctx.strokeStyle = '#1d1411';
+  ctx.lineWidth = 4.2;
+  ctx.beginPath();
+  ctx.moveTo(-30, 14);
+  ctx.quadraticCurveTo(-22, 12, -14, 15);
+  ctx.quadraticCurveTo(-22, 18, -32, 22);
+  ctx.moveTo(-14, 15);
+  ctx.quadraticCurveTo(-8, 14, -2, 17);
+  ctx.stroke();
+  // open mouth (laughing/talking)
+  ctx.fillStyle = '#33130f';
+  ctx.beginPath();
+  ctx.ellipse(-20, 21, 9, 3.6 + talk * 3.6, 0.1, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(242,232,214,0.85)';
+  ctx.beginPath();
+  ctx.ellipse(-20, 18.6, 6.6, 1.6, 0, 0, TAU);
+  ctx.fill();
+  // goatee
+  ctx.fillStyle = '#1d1512';
+  ctx.beginPath();
+  ctx.moveTo(-24, 31);
+  ctx.quadraticCurveTo(-16, 44, -12, 64);
+  ctx.quadraticCurveTo(-4, 46, -6, 30);
+  ctx.closePath();
+  ctx.fill();
+  // cheek fold
+  ctx.strokeStyle = 'rgba(90,56,36,0.4)';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(-2, 8);
+  ctx.quadraticCurveTo(4, 16, 0, 24);
+  ctx.stroke();
+  ctx.restore();
+
+  // ===== warm rim light on the left silhouette =====
+  ctx.strokeStyle = 'rgba(255,186,106,0.5)';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(18, -252);
+  ctx.quadraticCurveTo(-42, -256, -70, -196);
+  ctx.moveTo(-80, -150);
+  ctx.quadraticCurveTo(-98, -80, -86, 6);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,186,106,0.42)';
+  ctx.lineWidth = 3.4;
+  ctx.beginPath();
+  ctx.arc(-2, -292, 38, -2.3, -0.9);
+  ctx.stroke();
+
   ctx.restore();
 }
 
@@ -238,34 +542,110 @@ function warningScene(ctx: CanvasRenderingContext2D, t: number, alpha: number): 
     ctx.stroke();
   }
 
-  // city gate tower silhouette on the left
+  // city gate tower on the left: battlements, snow-capped roofs, glowing windows, beacon
   ctx.save();
   ctx.translate(300, 742);
-  // wall
-  ctx.fillStyle = '#111d2a';
-  ctx.fillRect(-330, -130, 660, 210);
+  // main wall
+  const wallG = ctx.createLinearGradient(0, -140, 0, 86);
+  wallG.addColorStop(0, '#1c2c3c');
+  wallG.addColorStop(0.5, '#12202d');
+  wallG.addColorStop(1, '#0a121b');
+  ctx.fillStyle = wallG;
+  ctx.fillRect(-360, -132, 720, 220);
+  // battlements
+  for (let i = 0; i < 13; i++) {
+    ctx.fillStyle = '#1b2b3b';
+    ctx.fillRect(-356 + i * 56, -156, 34, 26);
+    ctx.fillStyle = 'rgba(212,228,240,0.4)';
+    ctx.fillRect(-356 + i * 56, -156, 34, 5);
+  }
   // brick lines
-  ctx.strokeStyle = 'rgba(152,177,198,0.12)';
-  ctx.lineWidth = 2.5;
-  for (let r = 0; r < 4; r++) {
+  ctx.strokeStyle = 'rgba(150,176,198,0.13)';
+  ctx.lineWidth = 2.4;
+  for (let r = 0; r < 7; r++) {
+    const yy = -120 + r * 28;
     ctx.beginPath();
-    ctx.moveTo(-330, -100 + r * 40);
-    ctx.lineTo(330, -100 + r * 40);
+    ctx.moveTo(-360, yy);
+    ctx.lineTo(360, yy);
+    for (let c = 0; c < 12; c++) {
+      const xx = -344 + c * 62 + (r % 2) * 30;
+      ctx.moveTo(xx, yy);
+      ctx.lineTo(xx, yy + 28);
+    }
     ctx.stroke();
   }
-  roof(ctx, 0, -126, 740, 134, '#0c1824', { ridge: '#7e91a2', tiles: true, curve: 0.34 });
-  roof(ctx, 0, -238, 470, 108, '#0f1d2b', { ridge: '#8b9fb0', tiles: true, curve: 0.32 });
-  // gate tower windows warm
-  for (const wx of [-64, 0, 64]) {
-    glow(ctx, wx, -176, 48, '#ffb45b', 0.36);
-    ctx.fillStyle = 'rgba(243,169,86,0.86)';
-    ctx.fillRect(wx - 14, -194, 28, 36);
+  // arched gate with warm light inside
+  glow(ctx, 0, 30, 110, '#ffb45b', 0.36);
+  ctx.fillStyle = '#0a1017';
+  ctx.beginPath();
+  ctx.moveTo(-64, 86);
+  ctx.lineTo(-60, 18);
+  ctx.quadraticCurveTo(0, -22, 60, 18);
+  ctx.lineTo(64, 86);
+  ctx.closePath();
+  ctx.fill();
+  // snow piled on top of the wall
+  ctx.fillStyle = 'rgba(220,234,246,0.55)';
+  ctx.beginPath();
+  ctx.moveTo(-360, -132);
+  ctx.quadraticCurveTo(-180, -146, 0, -136);
+  ctx.quadraticCurveTo(180, -148, 360, -132);
+  ctx.lineTo(360, -124);
+  ctx.quadraticCurveTo(180, -138, 0, -126);
+  ctx.quadraticCurveTo(-180, -136, -360, -124);
+  ctx.closePath();
+  ctx.fill();
+  // lower roof: muted ridge to avoid a floating gold bar
+  roof(ctx, 0, -130, 680, 128, '#0c1824', { ridge: '#22394c', tiles: true, curve: 0.34 });
+  // upper storey with lattice windows
+  ctx.fillStyle = '#142331';
+  ctx.fillRect(-200, -252, 400, 84);
+  for (let i = 0; i < 7; i++) {
+    const wx = -164 + i * 55;
+    glow(ctx, wx, -208, 40, '#ffb45b', 0.34);
+    ctx.fillStyle = 'rgba(243,169,86,0.88)';
+    ctx.beginPath();
+    ctx.roundRect(wx - 15, -230, 30, 44, 10);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(24,14,10,0.72)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(wx, -228);
+    ctx.lineTo(wx, -188);
+    ctx.moveTo(wx - 15, -208);
+    ctx.lineTo(wx + 15, -208);
+    ctx.stroke();
   }
-  // beacon fire on tower
-  glow(ctx, 226, -310, 170, '#ff9643', 0.5);
-  flame(ctx, 226, -258, 42, t, 3, ['#ffe1a6', '#ff8238']);
-  flame(ctx, 196, -256, 26, t + 0.8, 5, ['#ffe1a6', '#ff7c32']);
+  // upper roof with silver-blue ridge
+  roof(ctx, 0, -250, 470, 112, '#0f1d2b', { ridge: '#8ea3b4', tiles: true, curve: 0.32 });
+  // snow on the upper roof
+  ctx.strokeStyle = 'rgba(224,238,248,0.72)';
+  ctx.lineWidth = 9;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-150, -326);
+  ctx.quadraticCurveTo(0, -352, 150, -326);
+  ctx.stroke();
+  // beacon tower on the right end of the wall + flame + rising smoke
+  ctx.fillStyle = '#0e1a26';
+  ctx.fillRect(196, -284, 74, 132);
+  ctx.fillStyle = '#16283a';
+  ctx.fillRect(186, -300, 94, 22);
+  ctx.fillStyle = 'rgba(224,238,248,0.5)';
+  ctx.fillRect(186, -300, 94, 5);
+  glow(ctx, 232, -322, 220, '#ff9643', 0.5);
+  flame(ctx, 232, -296, 44, t, 3, ['#ffe1a6', '#ff8238']);
+  flame(ctx, 204, -294, 28, t + 0.8, 5, ['#ffe1a6', '#ff7c32']);
+  flame(ctx, 258, -294, 26, t + 1.7, 7, ['#ffe1a6', '#ff8238']);
   ctx.restore();
+  // smoke from the beacon drifting right across the sky
+  steam(ctx, 538, 404, 200, t, 3, 0.2, '#8fa5ba', 13);
+  cloudBand(ctx, 560, 330, 520, 76, '#8ea4b8', 0.2, 19);
+  // snow-laden pines flanking the wall
+  pine(ctx, 52, 848, 0.86, '#081520', { seed: 3, lean: 0.2, highlight: 'rgba(190,216,238,0.34)' });
+  pine(ctx, 678, 862, 0.7, '#081520', { seed: 7, lean: -0.1, highlight: 'rgba(190,216,238,0.34)' });
+  // tiny defenders on the wall
+  crowd(ctx, { x0: -34, x1: 260, yBase: 596, count: 5, seed: 31, color: '#0d1925', alpha: 0.9, minH: 52, maxH: 68, t, bob: 1, hats: 0.6, spears: 0.7, rim: '#ffb876', rimAlpha: 0.4 });
 
   // Guo Jing, in the foreground, hat and cloak, facing right toward the officials
   const gx = 640;
@@ -371,45 +751,43 @@ function warningScene(ctx: CanvasRenderingContext2D, t: number, alpha: number): 
 // ---------------------------------------------------------------------------
 function speechCloud(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, t: number, seed: number, alpha = 1): void {
   if (alpha <= 0.01) return;
+  const phrases = ['听说了吗', '不过如此', '运气罢了', '沽名钓誉', '谁知道呢', '浪得虚名', '呵呵呵呵', '也配称侠'];
+  const txt = phrases[seed % phrases.length];
   ctx.save();
   ctx.globalAlpha *= alpha;
   // cloud body
   const g = ctx.createLinearGradient(x, y - h / 2, x, y + h / 2);
-  g.addColorStop(0, 'rgba(236,220,192,0.22)');
-  g.addColorStop(1, 'rgba(190,160,122,0.06)');
+  g.addColorStop(0, 'rgba(240,224,196,0.26)');
+  g.addColorStop(1, 'rgba(190,160,122,0.08)');
   ctx.fillStyle = g;
-  ctx.strokeStyle = 'rgba(240,220,186,0.22)';
+  ctx.strokeStyle = 'rgba(244,224,190,0.3)';
   ctx.lineWidth = 2.5;
+  const fl = Math.sin(t * 2.6 + seed * 1.7) * 3;
   ctx.beginPath();
-  ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2);
+  ctx.roundRect(x - w / 2, y - h / 2 + fl, w, h, h / 2);
   ctx.fill();
   ctx.stroke();
   // small tail
   ctx.beginPath();
-  ctx.moveTo(x - w * 0.16, y + h / 2 - 2);
-  ctx.lineTo(x - w * 0.24, y + h / 2 + 26);
-  ctx.lineTo(x - w * 0.04, y + h / 2 - 2);
+  ctx.moveTo(x - w * 0.16, y + h / 2 - 2 + fl);
+  ctx.lineTo(x - w * 0.24, y + h / 2 + 24 + fl);
+  ctx.lineTo(x - w * 0.04, y + h / 2 - 2 + fl);
   ctx.closePath();
-  ctx.fillStyle = 'rgba(214,191,158,0.18)';
+  ctx.fillStyle = 'rgba(220,198,164,0.22)';
   ctx.fill();
-  // scribble lines inside, animated like chatter
-  ctx.strokeStyle = 'rgba(245,228,200,0.6)';
-  ctx.lineWidth = 4;
-  ctx.lineCap = 'round';
-  for (let r = 0; r < 3; r++) {
-    const yy = y - h * 0.2 + r * h * 0.2;
+  // real whispered words inside
+  ctx.font = font(Math.min(38, h * 0.58), 600, FONT.serif);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(250,236,210,0.86)';
+  ctx.fillText(txt, x, y + 1 + fl);
+  // trailing dots for the unfinished sentence
+  ctx.fillStyle = 'rgba(244,224,190,0.5)';
+  const dn = Math.floor((t * 2.2 + seed) % 4);
+  for (let k = 0; k < dn; k++) {
     ctx.beginPath();
-    let first = true;
-    const wob = Math.sin(t * 3.2 + seed + r * 1.7) * 4;
-    for (let k = 0; k < 5; k++) {
-      const px = x - w * 0.34 + (k / 4) * w * 0.68;
-      const py = yy + wob + (k % 2 ? 5 : -5) + Math.sin(k * 2.3 + seed) * 4;
-      if (first) {
-        ctx.moveTo(px, py);
-        first = false;
-      } else ctx.lineTo(px, py);
-    }
-    ctx.stroke();
+    ctx.arc(x + w / 2 - 28 - k * 12, y + h / 2 - 14 + fl, 2.6, 0, TAU);
+    ctx.fill();
   }
   ctx.restore();
 }
@@ -517,90 +895,26 @@ function gossipHall(ctx: CanvasRenderingContext2D, t: number, alpha: number): vo
     ctx.ellipse(lx - 4, ly, 8, 17, 0, 0, TAU);
     ctx.fill();
   }
-  // shadow of a world ignoring the window: big foreground crowd of gossipers
-  // two clusters of silhouettes, animated bobbing/leaning
-  const clusters: Array<[number, number, number, number]> = [
-    [520, 838, 1.18, 0],
-    [640, 862, 1.08, 1],
-    [790, 834, 1.22, 2],
-    [930, 862, 1.05, 3],
-    [1080, 840, 1.15, 4],
-    [1600, 860, 1.16, 5],
-    [1740, 848, 1.06, 6],
-  ];
-  for (const [px, py, ps, idx] of clusters) {
-    ctx.save();
-    ctx.translate(px, py);
-    ctx.scale(ps, ps);
-    const lean = Math.sin(t * (2 + (idx % 3) * 0.4) + idx * 1.7) * 0.045;
-    ctx.rotate(lean);
-    // robe mound
-    const rg = ctx.createLinearGradient(-80, -240, 70, 20);
-    rg.addColorStop(0, '#24160f');
-    rg.addColorStop(0.6, '#140c09');
-    rg.addColorStop(1, '#090605');
-    ctx.fillStyle = rg;
+  // shadow of a world ignoring the window: clusters of gossipers whispering behind cups
+  crowd(ctx, { x0: 440, x1: 1140, yBase: 1004, count: 8, seed: 33, color: '#170e0a', alpha: 0.95, minH: 250, maxH: 330, t, bob: 3.2, arms: 0.42, hats: 0.34, lanterns: 0.0, rim: '#ffb96e', rimAlpha: 0.34 });
+  // a couple of wine cups on raised hands in the front group
+  for (const [cx2, cy2, sd] of [[628, 716, 1], [980, 700, -1]] as Array<[number, number, number]>) {
+    const bob2 = Math.sin(t * 3 + sd) * 8;
+    glow(ctx, cx2, cy2 + bob2 - 22, 56, '#ffd07e', 0.4);
+    ctx.fillStyle = '#e2b775';
     ctx.beginPath();
-    ctx.moveTo(-96, 14);
-    ctx.quadraticCurveTo(-104, -82, -66, -166);
-    ctx.quadraticCurveTo(-34, -218, 8, -214);
-    ctx.quadraticCurveTo(58, -202, 82, -132);
-    ctx.quadraticCurveTo(104, -58, 108, 14);
+    ctx.moveTo(cx2 - 16, cy2 + bob2 - 38);
+    ctx.lineTo(cx2 + 16, cy2 + bob2 - 38);
+    ctx.lineTo(cx2 + 10, cy2 + bob2 - 8);
+    ctx.lineTo(cx2 - 10, cy2 + bob2 - 8);
     ctx.closePath();
     ctx.fill();
-    // head + hat / topknot
-    ctx.fillStyle = '#1f140f';
+    ctx.fillStyle = 'rgba(255,244,212,0.82)';
     ctx.beginPath();
-    ctx.ellipse(0, -246, 34, 38, 0, 0, TAU);
+    ctx.ellipse(cx2, cy2 + bob2 - 38, 16, 5, 0, 0, TAU);
     ctx.fill();
-    ctx.fillStyle = '#0d0908';
-    if (idx % 3 === 0) {
-      ctx.beginPath();
-      ctx.moveTo(-70, -274);
-      ctx.quadraticCurveTo(0, -330, 70, -274);
-      ctx.quadraticCurveTo(0, -254, -70, -274);
-      ctx.closePath();
-      ctx.fill();
-    } else if (idx % 3 === 1) {
-      ctx.beginPath();
-      ctx.arc(0, -290, 18, 0, TAU);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(0, -272, 36, 16, 0, 0, TAU);
-      ctx.fill();
-    } else {
-      ctx.beginPath();
-      ctx.roundRect(-32, -300, 64, 40, 8);
-      ctx.fill();
-      ctx.fillRect(-90, -278, 48, 8);
-      ctx.fillRect(42, -278, 48, 8);
-    }
-    // whispering arm raised toward the neighbor
-    const hx = (idx % 2 ? 1 : -1) * (72 + 18 * Math.sin(t * 3.2 + idx));
-    const hy = -170 - 30 * Math.sin(t * 2.2 + idx * 1.2);
-    ctx.strokeStyle = '#1c120d';
-    ctx.lineWidth = 30;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo((idx % 2 ? 1 : -1) * 36, -160);
-    ctx.quadraticCurveTo((idx % 2 ? 1 : -1) * 78, -170, hx, hy);
-    ctx.stroke();
-    ctx.fillStyle = '#a97c5b';
-    ctx.beginPath();
-    ctx.ellipse(hx + (idx % 2 ? 6 : -6), hy - 4, 15, 12, 0, 0, TAU);
-    ctx.fill();
-    // warm rim
-    ctx.strokeStyle = 'rgba(255,184,100,0.46)';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(8, -214);
-    ctx.quadraticCurveTo(58, -202, 82, -132);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(0, -246, 34, -1.8, -0.4);
-    ctx.stroke();
-    ctx.restore();
   }
+  crowd(ctx, { x0: 1480, x1: 1860, yBase: 1008, count: 5, seed: 39, color: '#170e0a', alpha: 0.94, minH: 240, maxH: 310, t, bob: 2.8, arms: 0.36, hats: 0.34, rim: '#ffb96e', rimAlpha: 0.3 });
 
   // speech clouds full of babble
   const bubbles: Array<[number, number, number, number, number]> = [

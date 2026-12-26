@@ -1855,11 +1855,11 @@ export function roof(
   ctx.moveTo(cx - w * 0.37, y - h * (1.03 + curve * 0.2));
   ctx.quadraticCurveTo(cx, y - h * 1.1, cx + w * 0.37, y - h * (1.03 + curve * 0.2));
   ctx.stroke();
-  // 脊上受光
+  // 脊上受光（轻微提亮，避免夜景中变成一条浮空的白线）
   ctx.save();
-  ctx.globalAlpha *= 0.5;
+  ctx.globalAlpha *= 0.24;
   ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = Math.max(1, h * 0.016);
+  ctx.lineWidth = Math.max(1, h * 0.014);
   ctx.beginPath();
   ctx.moveTo(cx - w * 0.34, y - h * (1.055 + curve * 0.2));
   ctx.quadraticCurveTo(cx, y - h * 1.125, cx + w * 0.34, y - h * (1.055 + curve * 0.2));
