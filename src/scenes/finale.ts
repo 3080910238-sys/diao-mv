@@ -494,8 +494,8 @@ function skyTitle(ctx: CanvasRenderingContext2D, t: number): void {
   }
   // white eagle soaring large and free across the sky
   const ep = ease.inOutSine(clamp((t - 208.4) / 4.5));
-  const ex = lerp(1440, 1070, ep) + Math.sin(t * 0.5) * 24;
-  const ey = 402 + Math.sin(t * 0.8) * 14 - ep * 26;
+  const ex = lerp(1520, 1190, ep) + Math.sin(t * 0.5) * 24;
+  const ey = 380 + Math.sin(t * 0.8) * 14 - ep * 20;
   glow(ctx, ex + 22, ey + 10, 360, '#fff1d6', 0.28);
   // feather trail
   for (let i = 0; i < 9; i++) {
@@ -519,39 +519,81 @@ function skyTitle(ctx: CanvasRenderingContext2D, t: number): void {
     ctx.save();
     ctx.globalAlpha = ta;
     const rv = ease.outCubic(clamp((t - 208.5) / 0.9));
-    // soft wash behind title
-    glow(ctx, 900, 470, 620, '#061a3a', 0.36);
-    inkSplatter(ctx, 900, 470, 270, 'rgba(232,220,192,0.28)', 0.5 * rv, 19, 26);
+    const tcx = 880;
+    const tcy = 468;
+    // soft dark wash + thin golden enso rings behind the glyph (no blotchy dots)
+    ctx.fillStyle = radial(ctx, tcx, tcy, 40, tcx, tcy, 520, [
+      [0, `rgba(3,14,34,${0.5 * rv})`],
+      [0.55, `rgba(3,14,34,${0.26 * rv})`],
+      [1, 'rgba(3,14,34,0)'],
+    ]);
+    ctx.fillRect(tcx - 560, tcy - 420, 1120, 840);
     ctx.save();
-    ctx.translate(900, 468);
-    const sc = lerp(1.12, 1, rv);
+    ctx.translate(tcx, tcy);
+    ctx.rotate(t * 0.03);
+    for (const [r, al, lw] of [[318, 0.34, 2.4], [344, 0.18, 1.6], [386, 0.1, 1.4]] as Array<[number, number, number]>) {
+      ctx.strokeStyle = rgba(C.goldBright, al * rv);
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, -0.35, TAU - 0.62);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = rgba(C.goldPale, 0.2 * rv);
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 28; i++) {
+      const ang = (i / 28) * TAU;
+      const r0 = 352;
+      const r1 = r0 + (i % 4 === 0 ? 16 : 8);
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(ang) * r0, Math.sin(ang) * r0);
+      ctx.lineTo(Math.cos(ang) * r1, Math.sin(ang) * r1);
+      ctx.stroke();
+    }
+    ctx.restore();
+    // glyph with layered shadow & foil gradient
+    ctx.save();
+    ctx.translate(tcx + Math.sin(t * 0.5) * 3, tcy + Math.sin(t * 0.7) * 4);
+    const sc = lerp(1.14, 1, rv);
     ctx.scale(sc, sc);
+    ctx.globalAlpha *= clamp(rv * 1.25);
     ctx.font = font(370, 400, FONT.brush);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(2,8,18,0.55)';
-    ctx.fillText('雕', 12, 16);
+    glow(ctx, 0, 8, 330, '#ffe2a6', 0.26);
+    ctx.fillStyle = 'rgba(1,6,14,0.62)';
+    ctx.fillText('雕', 13, 20);
+    ctx.fillStyle = 'rgba(140,48,28,0.34)';
+    ctx.fillText('雕', 7, 10);
     ctx.fillStyle = linear(ctx, -140, -200, 150, 210, [
-      [0, '#fdf5e4'],
-      [0.42, '#f4e6c8'],
-      [0.76, '#d7b478'],
-      [1, '#bd8d4d'],
+      [0, '#fffaf0'],
+      [0.4, '#f5e7ca'],
+      [0.76, '#d8b478'],
+      [1, '#b98649'],
     ]);
     ctx.fillText('雕', 0, 0);
+    ctx.strokeStyle = 'rgba(255,248,228,0.3)';
+    ctx.lineWidth = 2;
+    ctx.strokeText('雕', 0, 0);
     ctx.restore();
-    // gilded underline + subtitle
+    // gilded rule with a small diamond + subtitle
     const sa = smoothstep(209.1, 209.9, t);
     ctx.globalAlpha = ta * sa;
-    ctx.fillStyle = 'rgba(240,214,164,0.8)';
-    ctx.fillRect(900 - 120, 706, 240, 1.6);
-    ctx.font = font(30, 600, FONT.serif);
+    ctx.fillStyle = 'rgba(244,222,176,0.82)';
+    ctx.fillRect(tcx - 200, 712, 172, 1.8);
+    ctx.fillRect(tcx + 28, 712, 172, 1.8);
+    ctx.save();
+    ctx.translate(tcx, 713);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = rgba(C.goldBright, 0.9);
+    ctx.fillRect(-5, -5, 10, 10);
+    ctx.restore();
+    ctx.font = font(32, 600, FONT.serif);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    tracked(ctx, '便只對蒼穹出弓', 900, 752, 18, { align: 'center', fill: '#f3dfb6' });
+    tracked(ctx, '便只對蒼穹出弓', tcx, 762, 18, { align: 'center', fill: '#f6e3bd' });
     ctx.font = font(15, 500, FONT.sans);
-    ctx.fillStyle = 'rgba(230,218,196,0.62)';
-    tracked(ctx, '词曲唱视：卦者灵风　编曲：Mr Nine　混：神兔小P', 900, 812, 3, { align: 'center', fill: 'rgba(230,218,196,0.62)' });
-    sealStamp(ctx, 1330, 690, 58, '初版', { rot: 0.04, alpha: 0.86, color: '#af362a', seed: 8, fontScale: 0.55 });
+    tracked(ctx, '词曲唱视：卦者灵风　编曲：Mr Nine　混：神兔小P', tcx, 822, 3, { align: 'center', fill: 'rgba(232,222,202,0.68)' });
+    sealStamp(ctx, tcx + 380, 690, 58, '初版', { rot: 0.04, alpha: 0.9, color: '#af362a', seed: 8, fontScale: 0.55 });
     ctx.restore();
   }
 

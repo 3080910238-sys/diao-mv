@@ -647,24 +647,26 @@ export function guoJing(
   // head (3/4 facing left)
   ctx.save();
   ctx.translate(-2, -288 + breathe);
-  // topknot + tie
-  ctx.fillStyle = '#0c0c0e';
-  ctx.beginPath();
-  ctx.ellipse(4, -37, 17, 14.5, -0.1, 0, TAU);
-  ctx.fill();
-  ctx.strokeStyle = '#7d2a21';
-  ctx.lineWidth = 4.4;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(-10, -30);
-  ctx.quadraticCurveTo(4, -25, 19, -32);
-  ctx.stroke();
-  ctx.strokeStyle = rgba(C.goldPale, 0.75);
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.moveTo(-22, -34);
-  ctx.lineTo(28, -42);
-  ctx.stroke();
+  // topknot + tie (hidden under the conical hat when worn)
+  if (!hat) {
+    ctx.fillStyle = '#0c0c0e';
+    ctx.beginPath();
+    ctx.ellipse(4, -37, 17, 14.5, -0.1, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = '#7d2a21';
+    ctx.lineWidth = 4.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-10, -30);
+    ctx.quadraticCurveTo(4, -25, 19, -32);
+    ctx.stroke();
+    ctx.strokeStyle = rgba(C.goldPale, 0.75);
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-22, -34);
+    ctx.lineTo(28, -42);
+    ctx.stroke();
+  }
   // back hair
   ctx.fillStyle = '#161416';
   ctx.beginPath();
@@ -834,10 +836,12 @@ export function guoJing(
     ctx.moveTo(-45, -244 + breathe);
     ctx.quadraticCurveTo(-2, -263 + breathe, 16, -255 + breathe);
   });
-  rimStroke(ctx, rim, rimAlpha * 0.8, 2.8, () => {
-    ctx.beginPath();
-    ctx.arc(-2, -306 + breathe, 25, -2.25, -0.72);
-  });
+  if (!hat) {
+    rimStroke(ctx, rim, rimAlpha * 0.8, 2.8, () => {
+      ctx.beginPath();
+      ctx.arc(-2, -306 + breathe, 25, -2.25, -0.72);
+    });
+  }
   rimStroke(ctx, rim, rimAlpha * 0.45, 2.2, () => {
     ctx.beginPath();
     ctx.moveTo(-48, -154);

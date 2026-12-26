@@ -10,5 +10,7 @@ export default defineConfig({
   build: {
     target: 'es2022',
     assetsInlineLimit: 0,
+    // single-bundle canvas MV: all scenes are loaded together, so allow a larger chunk
+    chunkSizeWarningLimit: 900,
   },
 });

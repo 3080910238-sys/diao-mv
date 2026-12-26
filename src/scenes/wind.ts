@@ -211,20 +211,54 @@ function trickster(ctx: CanvasRenderingContext2D, x: number, y: number, s: numbe
   ctx.quadraticCurveTo(54, -352, 82, -332);
   ctx.quadraticCurveTo(48, -324, 32, -292);
   ctx.fill();
-  // mask-like white face paint / grin
-  ctx.fillStyle = 'rgba(247,238,223,0.84)';
+  // opera-mask paint: white ground, crimson eye swooshes, gold brow mark, painted grin
+  ctx.fillStyle = 'rgba(250,242,227,0.94)';
   ctx.beginPath();
-  ctx.ellipse(0, -272, 16, 20, 0, 0, TAU);
+  ctx.ellipse(0, -277, 23, 25, 0, 0, TAU);
   ctx.fill();
-  ctx.fillStyle = '#a42c29';
+  for (const sd of [-1, 1]) {
+    ctx.fillStyle = '#b5312a';
+    ctx.beginPath();
+    ctx.moveTo(sd * 4, -286);
+    ctx.quadraticCurveTo(sd * 13, -298, sd * 23, -288);
+    ctx.quadraticCurveTo(sd * 14, -286, sd * 8, -280);
+    ctx.closePath();
+    ctx.fill();
+    // eye slit
+    ctx.strokeStyle = '#1b1210';
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(sd * 5, -280);
+    ctx.quadraticCurveTo(sd * 11, -284, sd * 18, -282);
+    ctx.stroke();
+    // cheek rouge
+    ctx.fillStyle = 'rgba(214,72,56,0.6)';
+    ctx.beginPath();
+    ctx.ellipse(sd * 13, -270, 5.4, 3.6, 0, 0, TAU);
+    ctx.fill();
+  }
+  ctx.fillStyle = C.gold;
   ctx.beginPath();
-  ctx.arc(-7, -278, 4.2, 0, TAU);
-  ctx.arc(7, -278, 4.2, 0, TAU);
+  ctx.arc(0, -299, 4.6, 0, TAU);
   ctx.fill();
-  ctx.strokeStyle = '#7f2a26';
-  ctx.lineWidth = 3;
+  ctx.fillStyle = C.vermilionBright;
   ctx.beginPath();
-  ctx.arc(0, -266, 8, 0.2, Math.PI - 0.2);
+  ctx.arc(0, -299, 2, 0, TAU);
+  ctx.fill();
+  // painted grin
+  ctx.strokeStyle = '#8f2422';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-11, -266);
+  ctx.quadraticCurveTo(0, -256, 11, -266);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(143,36,34,0.6)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-8, -262);
+  ctx.quadraticCurveTo(0, -256, 8, -262);
   ctx.stroke();
   // trim
   ctx.strokeStyle = rgba(pal.trim, 0.72);
@@ -309,6 +343,926 @@ function trickster(ctx: CanvasRenderingContext2D, x: number, y: number, s: numbe
     }
   }
   ctx.restore();
+}
+
+/** A haughty aristocratic scion (四类"名门/世子/宗派/后人"), distinct per idx. Origin at feet. */
+function scion(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, idx: number, t: number, alpha = 1): void {
+  if (alpha <= 0.001) return;
+  const pal = [
+    { main: '#d9a23f', dark: '#764315', mid: '#b47c2a', lining: '#f3e3c2', accent: '#8e211b', trim: '#f8e2ae' },
+    { main: '#b8442e', dark: '#561812', mid: '#8c2f20', lining: '#2e4c60', accent: '#d6b36a', trim: '#f4d496' },
+    { main: '#3f7d74', dark: '#1b3a3c', mid: '#2f625d', lining: '#e9e2cd', accent: '#f0d9a2', trim: '#f6e6bf' },
+    { main: '#6a4a8f', dark: '#2d1f45', mid: '#523670', lining: '#d9b25e', accent: '#c73c2e', trim: '#f7e2ae' },
+  ][idx % 4];
+  const sway = Math.sin(t * 1.5 + idx * 1.4) * 2;
+  const breathe = Math.sin(t * 1.3 + idx) * 1.2;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  ctx.globalAlpha *= alpha;
+
+  // ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.2)';
+  ctx.beginPath();
+  ctx.ellipse(4, 6, 112, 20, 0, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.34)';
+  ctx.beginPath();
+  ctx.ellipse(2, 3, 88, 14, 0, 0, TAU);
+  ctx.fill();
+
+  // ---- back train / cape pooled behind ----
+  ctx.fillStyle = linear(ctx, 20, -236, 128, -4, [
+    [0, pal.mid],
+    [0.55, pal.dark],
+    [1, '#0d0809'],
+  ]);
+  ctx.beginPath();
+  ctx.moveTo(20, -226);
+  ctx.bezierCurveTo(72, -218, 108, -164, 122 + sway, -96);
+  ctx.bezierCurveTo(134 + sway, -52, 138 + sway * 1.4, -18, 124 + sway * 1.5, -2);
+  ctx.quadraticCurveTo(82, 10, 42, -4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = rgba(pal.trim, 0.4);
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(22, -222);
+  ctx.bezierCurveTo(70, -214, 106, -162, 120 + sway, -96);
+  ctx.stroke();
+
+  // ---- floor-length embroidered robe ----
+  const skirt = () => {
+    ctx.beginPath();
+    ctx.moveTo(-50, -166);
+    ctx.bezierCurveTo(-72, -116, -96 - sway * 0.6, -56, -90 - sway, -6);
+    ctx.quadraticCurveTo(-54, 8, -30, -8);
+    ctx.quadraticCurveTo(0, 10, 32, -8);
+    ctx.quadraticCurveTo(64, 8, 100 + sway, -6);
+    ctx.bezierCurveTo(86, -66, 62, -120, 44, -166);
+    ctx.closePath();
+  };
+  const robeG = ctx.createLinearGradient(-80, -310, 96, 0);
+  robeG.addColorStop(0, mixHexLocal(pal.main, '#fff0c8', 0.4));
+  robeG.addColorStop(0.24, pal.main);
+  robeG.addColorStop(0.6, pal.mid);
+  robeG.addColorStop(1, pal.dark);
+  ctx.fillStyle = robeG;
+  skirt();
+  ctx.fill();
+  ctx.save();
+  skirt();
+  ctx.clip();
+  // shade on the right, light on the left
+  ctx.fillStyle = linear(ctx, -10, 0, 96, 0, [
+    [0, 'rgba(10,6,8,0)'],
+    [0.55, 'rgba(10,6,8,0.24)'],
+    [1, 'rgba(10,6,8,0.56)'],
+  ]);
+  ctx.fillRect(-110, -190, 230, 216);
+  // front panel (inner robe / different lining colour)
+  ctx.fillStyle = linear(ctx, 0, -166, 0, -8, [
+    [0, pal.lining],
+    [0.55, mixHexLocal(pal.lining, '#201018', 0.3)],
+    [1, mixHexLocal(pal.lining, '#201018', 0.55)],
+  ]);
+  ctx.beginPath();
+  ctx.moveTo(-18, -166);
+  ctx.quadraticCurveTo(-22, -90, -24 - sway * 0.4, -6);
+  ctx.quadraticCurveTo(0, 4, 22 - sway * 0.2, -8);
+  ctx.quadraticCurveTo(16, -88, 16, -166);
+  ctx.closePath();
+  ctx.fill();
+  // panel pleats
+  ctx.strokeStyle = 'rgba(20,12,16,0.28)';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-8, -156);
+  ctx.quadraticCurveTo(-10, -80, -12 - sway * 0.3, -10);
+  ctx.moveTo(6, -156);
+  ctx.quadraticCurveTo(6, -82, 4, -10);
+  ctx.stroke();
+  // gold coat edges
+  ctx.strokeStyle = rgba(pal.trim, 0.86);
+  ctx.lineWidth = 5.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-22, -166);
+  ctx.quadraticCurveTo(-28, -88, -30 - sway * 0.4, -10);
+  ctx.moveTo(20, -166);
+  ctx.quadraticCurveTo(18, -88, 24 - sway * 0.2, -10);
+  ctx.stroke();
+  // side folds
+  ctx.strokeStyle = rgba(pal.trim, 0.46);
+  ctx.lineWidth = 3.6;
+  ctx.beginPath();
+  ctx.moveTo(-58, -144);
+  ctx.quadraticCurveTo(-78 - sway * 0.6, -74, -82 - sway, -18);
+  ctx.moveTo(40, -148);
+  ctx.quadraticCurveTo(72 + sway * 0.6, -74, 88 + sway, -16);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(10,6,8,0.34)';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(52, -146);
+  ctx.quadraticCurveTo(78, -80, 96 + sway, -14);
+  ctx.stroke();
+  // hem band with embroidered wave/roundel motifs
+  ctx.fillStyle = 'rgba(20,10,14,0.42)';
+  ctx.beginPath();
+  ctx.moveTo(-94 - sway, -24);
+  ctx.quadraticCurveTo(-54, -10, -30, -22);
+  ctx.quadraticCurveTo(0, -6, 32, -22);
+  ctx.quadraticCurveTo(64, -8, 104 + sway, -20);
+  ctx.lineTo(102 + sway, -2);
+  ctx.quadraticCurveTo(64, 10, 32, -4);
+  ctx.quadraticCurveTo(0, 12, -30, -4);
+  ctx.quadraticCurveTo(-54, 10, -92 - sway, -2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = rgba(pal.trim, 0.88);
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-92 - sway, -22);
+  ctx.quadraticCurveTo(-54, -8, -30, -20);
+  ctx.quadraticCurveTo(0, -4, 32, -20);
+  ctx.quadraticCurveTo(64, -6, 102 + sway, -18);
+  ctx.stroke();
+  ctx.strokeStyle = rgba(pal.trim, 0.65);
+  ctx.lineWidth = 2;
+  for (const mx of [-72, -42, 44, 80] as number[]) {
+    const px = mx + sway * (mx > 0 ? 0.8 : -0.8);
+    ctx.beginPath();
+    ctx.arc(px, -12, 7.5, 0, TAU);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(px, -12, 2.6, 0, TAU);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // ---- torso ----
+  const torso = () => {
+    ctx.beginPath();
+    ctx.moveTo(-46, -248 + breathe);
+    ctx.quadraticCurveTo(0, -268 + breathe, 46, -246 + breathe);
+    ctx.quadraticCurveTo(54, -208, 42, -160);
+    ctx.lineTo(-42, -160);
+    ctx.quadraticCurveTo(-56, -206, -46, -248 + breathe);
+    ctx.closePath();
+  };
+  ctx.fillStyle = robeG;
+  torso();
+  ctx.fill();
+  ctx.save();
+  torso();
+  ctx.clip();
+  ctx.fillStyle = linear(ctx, -52, -258, 16, -170, [
+    [0, 'rgba(255,244,214,0.36)'],
+    [1, 'rgba(255,244,214,0)'],
+  ]);
+  ctx.fillRect(-64, -276, 92, 126);
+  ctx.fillStyle = linear(ctx, 8, -262, 56, -164, [
+    [0, 'rgba(10,6,8,0)'],
+    [1, 'rgba(10,6,8,0.42)'],
+  ]);
+  ctx.fillRect(6, -276, 62, 126);
+  // embroidered chest roundel (varies per house)
+  ctx.strokeStyle = rgba(pal.trim, 0.72);
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(24, -206, 16, 0, TAU);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(24, -206, 6, 0, TAU);
+  ctx.stroke();
+  for (let k = 0; k < 4; k++) {
+    const a = (k / 4) * TAU + 0.6;
+    ctx.beginPath();
+    ctx.arc(24 + Math.cos(a) * 16, -206 + Math.sin(a) * 16, 3.2, 0, TAU);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // collar layers + gold crossing
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.fillStyle = pal.accent;
+  ctx.beginPath();
+  ctx.moveTo(-20, -254 + breathe);
+  ctx.lineTo(4, -212);
+  ctx.lineTo(24, -252 + breathe);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = pal.lining;
+  ctx.beginPath();
+  ctx.moveTo(-10, -256 + breathe);
+  ctx.lineTo(4, -230);
+  ctx.lineTo(16, -254 + breathe);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = pal.trim;
+  ctx.lineWidth = 4.6;
+  ctx.beginPath();
+  ctx.moveTo(-36, -250 + breathe);
+  ctx.quadraticCurveTo(-16, -222, 12, -190);
+  ctx.lineTo(-8, -164);
+  ctx.moveTo(32, -248 + breathe);
+  ctx.quadraticCurveTo(12, -222, -4, -194);
+  ctx.stroke();
+  // wide belt + jade + gold buckle + sash end
+  ctx.fillStyle = mixHexLocal(pal.dark, '#0a0608', 0.45);
+  ctx.beginPath();
+  ctx.roundRect(-46, -172, 92, 18, 3);
+  ctx.fill();
+  ctx.fillStyle = rgba(pal.trim, 0.9);
+  ctx.fillRect(-44, -170, 88, 4.6);
+  ctx.fillStyle = C.goldDark;
+  ctx.beginPath();
+  ctx.roundRect(-13, -179, 26, 30, 6);
+  ctx.fill();
+  ctx.fillStyle = '#7fb9a8';
+  ctx.beginPath();
+  ctx.roundRect(-9, -175, 18, 22, 5);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.beginPath();
+  ctx.ellipse(-3.5, -168, 3, 4.4, -0.4, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = C.goldBright;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.roundRect(-13, -179, 26, 30, 6);
+  ctx.stroke();
+
+  // ===== left arm folded across the waist (hidden hand in a wide sleeve) =====
+  const folded = () => {
+    ctx.beginPath();
+    ctx.moveTo(-42, -244 + breathe);
+    ctx.quadraticCurveTo(-72, -220, -70, -176);
+    ctx.quadraticCurveTo(-40, -150, 20, -154);
+    ctx.quadraticCurveTo(24, -176, 6, -186);
+    ctx.quadraticCurveTo(-26, -190, -30, -214 + breathe);
+    ctx.closePath();
+  };
+  ctx.fillStyle = robeG;
+  folded();
+  ctx.fill();
+  ctx.strokeStyle = rgba(pal.trim, 0.82);
+  ctx.lineWidth = 4.6;
+  ctx.beginPath();
+  ctx.moveTo(-68, -176);
+  ctx.quadraticCurveTo(-38, -152, 18, -156);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(10,6,8,0.32)';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(-46, -226 + breathe);
+  ctx.quadraticCurveTo(-56, -196, -40, -172);
+  ctx.stroke();
+
+  // ===== right arm & prop (differs per scion) =====
+  const wave = Math.sin(t * 1.9 + idx * 1.3) * 2.4;
+  const armSleeve = (hx: number, hy: number, bendX: number, bendY: number) => {
+    const sg = ctx.createLinearGradient(10, -240, hx, hy);
+    sg.addColorStop(0, pal.main);
+    sg.addColorStop(0.6, pal.mid);
+    sg.addColorStop(1, pal.dark);
+    ctx.strokeStyle = sg;
+    ctx.lineWidth = 30;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(38, -238 + breathe);
+    ctx.quadraticCurveTo(bendX, bendY, hx, hy);
+    ctx.stroke();
+    // hanging bell sleeve
+    ctx.fillStyle = pal.mid;
+    ctx.beginPath();
+    ctx.moveTo((bendX + hx) / 2 - 4, (bendY + hy) / 2 - 6);
+    ctx.quadraticCurveTo((bendX + hx) / 2 + 16, (bendY + hy) / 2 + 34, (bendX + hx) / 2 + 2, (bendY + hy) / 2 + 72);
+    ctx.quadraticCurveTo((bendX + hx) / 2 - 16, (bendY + hy) / 2 + 36, (bendX + hx) / 2 - 12, (bendY + hy) / 2 - 2);
+    ctx.closePath();
+    ctx.fill();
+    // cuff trim
+    ctx.strokeStyle = pal.trim;
+    ctx.lineWidth = 4.4;
+    ctx.beginPath();
+    ctx.moveTo(hx - 12, hy + 8);
+    ctx.lineTo(hx + 10, hy - 8);
+    ctx.stroke();
+    // hand
+    ctx.fillStyle = '#e6c8a8';
+    ctx.beginPath();
+    ctx.ellipse(hx + 4, hy - 8, 11.5, 12.5, 0.3, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,246,230,0.5)';
+    ctx.beginPath();
+    ctx.ellipse(hx + 1, hy - 12, 5, 6, 0.4, 0, TAU);
+    ctx.fill();
+  };
+
+  if (idx === 0) {
+    // jade ruyi sceptre held up
+    const hx = 88 + wave;
+    const hy = -186;
+    const rx = 104 + wave;
+    const ry = -258 + wave;
+    // sceptre shaft + cloud head
+    ctx.strokeStyle = '#5d8a7c';
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(hx - 12, hy + 16);
+    ctx.quadraticCurveTo(hx + 20, hy - 20, rx, ry);
+    ctx.stroke();
+    ctx.strokeStyle = '#b9e0d2';
+    ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    ctx.moveTo(hx - 10, hy + 12);
+    ctx.quadraticCurveTo(hx + 22, hy - 24, rx - 4, ry + 6);
+    ctx.stroke();
+    ctx.fillStyle = '#8fc7b2';
+    for (const [ox, oy, r] of [[0, -8, 15], [-15, 2, 10], [15, 2, 11], [0, 10, 11]] as Array<[number, number, number]>) {
+      ctx.beginPath();
+      ctx.arc(rx + ox, ry + oy, r, 0, TAU);
+      ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.beginPath();
+    ctx.arc(rx - 4, ry - 12, 5, 0, TAU);
+    ctx.fill();
+    armSleeve(hx, hy, 76, -204);
+  } else if (idx === 1) {
+    // hand on the sword hilt; drawn sword at hip
+    ctx.save();
+    ctx.translate(62, -160);
+    ctx.rotate(0.18);
+    ctx.strokeStyle = '#2a1a12';
+    ctx.lineWidth = 15;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, 6);
+    ctx.lineTo(-64, 160);
+    ctx.stroke();
+    ctx.strokeStyle = '#c9a45c';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(-3, 8);
+    ctx.lineTo(-62, 154);
+    ctx.stroke();
+    ctx.strokeStyle = C.goldDark;
+    ctx.lineWidth = 13;
+    ctx.beginPath();
+    ctx.moveTo(-20, -4);
+    ctx.lineTo(22, 6);
+    ctx.stroke();
+    ctx.strokeStyle = C.goldBright;
+    ctx.lineWidth = 4.6;
+    ctx.beginPath();
+    ctx.moveTo(-19, -6);
+    ctx.lineTo(21, 4);
+    ctx.stroke();
+    ctx.strokeStyle = '#4a2f1c';
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(16, -44);
+    ctx.stroke();
+    ctx.fillStyle = C.goldBright;
+    ctx.beginPath();
+    ctx.arc(18, -48, 8, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = '#b9372c';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(18, -46);
+    ctx.quadraticCurveTo(34 + wave * 2, -26, 26 + wave * 2, -6);
+    ctx.stroke();
+    ctx.restore();
+    armSleeve(74, -148, 74, -196);
+  } else if (idx === 2) {
+    // horsetail whisk (拂尘) held across the chest
+    const hx = 78 + wave;
+    const hy = -198;
+    ctx.strokeStyle = '#5a3a22';
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(hx + 6, hy + 14);
+    ctx.lineTo(hx + 40, hy - 66);
+    ctx.stroke();
+    ctx.fillStyle = C.goldBright;
+    ctx.beginPath();
+    ctx.arc(hx + 40, hy - 68, 7, 0, TAU);
+    ctx.fill();
+    // white horsehair flowing
+    for (let k = 0; k < 7; k++) {
+      const spread = (k - 3) * 0.12;
+      const sw = Math.sin(t * 2.4 + k * 0.8) * 8;
+      ctx.strokeStyle = k % 2 ? 'rgba(246,242,230,0.92)' : 'rgba(214,220,214,0.86)';
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.moveTo(hx + 40, hy - 72);
+      ctx.bezierCurveTo(hx + 40 + 24 + spread * 40, hy - 104 + sw * 0.4, hx + 72 + spread * 80 + sw, hy - 70 + sw, hx + 86 + spread * 110 + sw, hy - 18 + sw * 1.3);
+      ctx.stroke();
+    }
+    armSleeve(hx, hy, 74, -206);
+  } else {
+    // half-open plum-blossom fan held at the chest
+    const hx = 70 + wave;
+    const hy = -178;
+    ctx.save();
+    ctx.translate(hx + 4, hy - 8);
+    ctx.rotate(-0.4 + wave * 0.02);
+    ctx.fillStyle = '#f6ead2';
+    ctx.strokeStyle = C.goldDark;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-30, -76);
+    ctx.quadraticCurveTo(6, -98, 44, -80);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(106,74,143,0.36)';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(2, -84);
+    ctx.quadraticCurveTo(26, -88, 44, -80);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(122,70,23,0.55)';
+    ctx.lineWidth = 1.6;
+    for (let i = 1; i < 6; i++) {
+      const a = -0.42 - i * 0.14;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(Math.PI + a) * 92, Math.sin(Math.PI + a) * 92);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = C.goldDark;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-30, -76);
+    ctx.quadraticCurveTo(6, -98, 44, -80);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.fillStyle = C.goldBright;
+    ctx.beginPath();
+    ctx.arc(0, 0, 5.5, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = '#c73c2e';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(0, 4);
+    ctx.quadraticCurveTo(8 + wave, 20, 2 + wave * 1.4, 36);
+    ctx.stroke();
+    ctx.restore();
+    armSleeve(hx, hy, 66, -196);
+  }
+
+  // ===== neck & head =====
+  ctx.fillStyle = '#e3c3a4';
+  ctx.beginPath();
+  ctx.roundRect(-13, -276 + breathe, 27, 32, 8);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(140,86,58,0.34)';
+  ctx.beginPath();
+  ctx.ellipse(0, -270 + breathe, 14, 7, 0.05, 0, TAU);
+  ctx.fill();
+
+  ctx.save();
+  ctx.translate(0, -294 + breathe);
+  // hair back
+  ctx.fillStyle = idx === 1 ? '#2a1c14' : '#0e0d10';
+  ctx.beginPath();
+  ctx.ellipse(0, -2, 29, 32, -0.05, 0, TAU);
+  ctx.fill();
+  // face base
+  const skinG = ctx.createLinearGradient(-28, -18, 24, 26);
+  if (idx === 2) {
+    skinG.addColorStop(0, '#f6e6d2');
+    skinG.addColorStop(0.55, '#e6cdb2');
+    skinG.addColorStop(1, '#bf9b7e');
+  } else if (idx === 3) {
+    skinG.addColorStop(0, '#f3d8ba');
+    skinG.addColorStop(0.55, '#e2bf9c');
+    skinG.addColorStop(1, '#b88f6e');
+  } else {
+    skinG.addColorStop(0, '#f8e3cc');
+    skinG.addColorStop(0.55, '#e9cdae');
+    skinG.addColorStop(1, '#c39c7a');
+  }
+  ctx.fillStyle = skinG;
+  ctx.beginPath();
+  ctx.moveTo(-23, -11);
+  ctx.bezierCurveTo(-17, -28, 12, -30, 23, -12);
+  ctx.bezierCurveTo(30, 2, 26, 20, 14, 28);
+  ctx.bezierCurveTo(2, 35, -15, 31, -23, 18);
+  ctx.lineTo(-30, 8);
+  ctx.quadraticCurveTo(-34, 4, -28, 1);
+  ctx.closePath();
+  ctx.fill();
+  // extra chin for the plump merchant heir
+  if (idx === 3) {
+    ctx.fillStyle = 'rgba(150,100,72,0.42)';
+    ctx.beginPath();
+    ctx.ellipse(-6, 25, 17, 8, 0.1, 0, TAU);
+    ctx.fill();
+  }
+  // hairline / sideburn
+  ctx.fillStyle = '#0e0d10';
+  if (idx !== 1) {
+    ctx.beginPath();
+    ctx.moveTo(-25, -9);
+    ctx.bezierCurveTo(-20, -34, 12, -36, 27, -13);
+    ctx.quadraticCurveTo(14, -22, 2, -21);
+    ctx.quadraticCurveTo(0, -14, -5, -10);
+    ctx.quadraticCurveTo(-8, -16, -14, -19);
+    ctx.quadraticCurveTo(-20, -16, -25, -9);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(16, -18);
+    ctx.quadraticCurveTo(25, -6, 22, 10);
+    ctx.quadraticCurveTo(17, 0, 12, -8);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // ear
+  ctx.fillStyle = '#dcb996';
+  ctx.beginPath();
+  ctx.ellipse(21, 4, 5.2, 8.2, 0.2, 0, TAU);
+  ctx.fill();
+
+  // ===== face features, headgear and props per scion =====
+  ctx.lineCap = 'round';
+  if (idx === 0) {
+    // smug young marquis: narrow eyes, arched brows, smirk; topknot + small crown
+    ctx.fillStyle = '#0e0d10';
+    ctx.beginPath();
+    ctx.ellipse(-2, -36, 16, 14, 0, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = rgba(C.goldBright, 0.9);
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-20, -37);
+    ctx.lineTo(24, -41);
+    ctx.stroke();
+    // crown
+    ctx.fillStyle = C.gold;
+    ctx.beginPath();
+    ctx.moveTo(-16, -42);
+    ctx.lineTo(-11, -58);
+    ctx.lineTo(-4, -48);
+    ctx.lineTo(2, -62);
+    ctx.lineTo(8, -48);
+    ctx.lineTo(15, -58);
+    ctx.lineTo(18, -42);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = C.vermilionBright;
+    ctx.beginPath();
+    ctx.arc(1, -47, 3.4, 0, TAU);
+    ctx.fill();
+    // eyes & brows
+    ctx.fillStyle = 'rgba(250,244,232,0.9)';
+    ctx.beginPath();
+    ctx.ellipse(-15, -2, 6.2, 3, 0.06, 0, TAU);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(7, -2, 5.6, 2.8, 0.02, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#261a14';
+    ctx.beginPath();
+    ctx.arc(-17, -2, 2.6, 0, TAU);
+    ctx.arc(5.4, -2, 2.4, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,250,238,0.9)';
+    ctx.beginPath();
+    ctx.arc(-18, -3, 0.9, 0, TAU);
+    ctx.arc(4.4, -2.8, 0.8, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = '#231712';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-22, -1.6);
+    ctx.quadraticCurveTo(-15, -6, -8, -2);
+    ctx.moveTo(1, -2);
+    ctx.quadraticCurveTo(7, -5.6, 14, -2.2);
+    ctx.stroke();
+    ctx.strokeStyle = '#1c1410';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(-23, -9.5);
+    ctx.quadraticCurveTo(-15, -14.5, -6, -10.5);
+    ctx.moveTo(2, -10.5);
+    ctx.quadraticCurveTo(10, -14.4, 20, -9.4);
+    ctx.stroke();
+    // nose & smirk
+    ctx.strokeStyle = 'rgba(132,84,58,0.6)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-27, 3.5);
+    ctx.quadraticCurveTo(-31, 9, -26.6, 11);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(104,42,38,0.62)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-21, 17.6);
+    ctx.quadraticCurveTo(-14, 19.6, -7.4, 15.4);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-7, 15.2);
+    ctx.quadraticCurveTo(-4.6, 13.8, -3.6, 11.8);
+    ctx.stroke();
+  } else if (idx === 1) {
+    // military governor's heir: iron helmet, plume, thick brows, moustache & beard
+    // helmet dome
+    const helmG = ctx.createLinearGradient(-32, -70, 32, 0);
+    helmG.addColorStop(0, '#7f8e9c');
+    helmG.addColorStop(0.5, '#495868');
+    helmG.addColorStop(1, '#1e2832');
+    ctx.fillStyle = helmG;
+    ctx.beginPath();
+    ctx.moveTo(-34, -12);
+    ctx.quadraticCurveTo(-38, -58, 0, -72);
+    ctx.quadraticCurveTo(38, -58, 34, -12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = C.goldBright;
+    ctx.lineWidth = 4.4;
+    ctx.beginPath();
+    ctx.moveTo(-35, -14);
+    ctx.quadraticCurveTo(0, -30, 35, -14);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(226,236,244,0.55)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-22, -48);
+    ctx.quadraticCurveTo(-4, -70, 6, -68);
+    ctx.stroke();
+    // top spike + red plume
+    ctx.strokeStyle = C.goldDark;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(0, -70);
+    ctx.lineTo(0, -88);
+    ctx.stroke();
+    ctx.fillStyle = '#c33a2c';
+    ctx.beginPath();
+    ctx.moveTo(0, -86);
+    ctx.quadraticCurveTo(-16 + Math.sin(t * 2.4) * 8, -114, -54 + Math.sin(t * 2.4) * 10, -98 + Math.sin(t * 2) * 6);
+    ctx.quadraticCurveTo(-30, -90, -10, -76);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,150,120,0.4)';
+    ctx.beginPath();
+    ctx.moveTo(-4, -86);
+    ctx.quadraticCurveTo(-16, -104, -44, -96);
+    ctx.quadraticCurveTo(-24, -92, -10, -80);
+    ctx.closePath();
+    ctx.fill();
+    // cheek guards
+    ctx.fillStyle = '#3a4856';
+    ctx.beginPath();
+    ctx.moveTo(-32, -14);
+    ctx.quadraticCurveTo(-38, 8, -26, 24);
+    ctx.lineTo(-16, 12);
+    ctx.quadraticCurveTo(-22, -2, -18, -14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(32, -14);
+    ctx.quadraticCurveTo(38, 8, 26, 24);
+    ctx.lineTo(16, 12);
+    ctx.quadraticCurveTo(22, -2, 18, -14);
+    ctx.closePath();
+    ctx.fill();
+    // brows, eyes, moustache, beard
+    ctx.strokeStyle = '#1e130e';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-23, -8);
+    ctx.lineTo(-6, -4);
+    ctx.moveTo(3, -4);
+    ctx.lineTo(21, -8);
+    ctx.stroke();
+    ctx.fillStyle = '#201511';
+    ctx.beginPath();
+    ctx.ellipse(-13, 1.5, 4.6, 3, 0.06, 0, TAU);
+    ctx.ellipse(9, 1.5, 4.2, 2.8, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,248,232,0.85)';
+    ctx.beginPath();
+    ctx.arc(-14, 0.6, 1.1, 0, TAU);
+    ctx.arc(8, 0.6, 1, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(132,84,58,0.6)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-27, 4);
+    ctx.quadraticCurveTo(-31, 10, -26.4, 12);
+    ctx.stroke();
+    // moustache
+    ctx.strokeStyle = '#1c120e';
+    ctx.lineWidth = 4.4;
+    ctx.beginPath();
+    ctx.moveTo(-24, 17);
+    ctx.quadraticCurveTo(-14, 13, -2, 18);
+    ctx.quadraticCurveTo(-14, 20, -26, 26);
+    ctx.moveTo(-2, 18);
+    ctx.quadraticCurveTo(8, 13, 20, 17);
+    ctx.stroke();
+    // mouth & beard
+    ctx.strokeStyle = 'rgba(96,40,34,0.8)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-18, 21);
+    ctx.quadraticCurveTo(-10, 22.4, -2, 21);
+    ctx.stroke();
+    ctx.fillStyle = '#1c120e';
+    ctx.beginPath();
+    ctx.moveTo(-20, 28);
+    ctx.quadraticCurveTo(-14, 44, -8, 58);
+    ctx.quadraticCurveTo(0, 44, 4, 27);
+    ctx.quadraticCurveTo(-8, 34, -20, 28);
+    ctx.closePath();
+    ctx.fill();
+  } else if (idx === 2) {
+    // sect heir: black scholar's cap with ribbons, pale calm face, serene smile
+    ctx.fillStyle = '#101216';
+    ctx.beginPath();
+    ctx.roundRect(-28, -62, 56, 38, 10);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(96,104,118,0.6)';
+    ctx.beginPath();
+    ctx.roundRect(-22, -58, 44, 6, 3);
+    ctx.fill();
+    // cap ribbons
+    ctx.strokeStyle = '#101216';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(-24, -30);
+    ctx.quadraticCurveTo(-44, -10 + Math.sin(t * 1.8) * 4, -50, 22 + Math.sin(t * 1.8) * 6);
+    ctx.moveTo(24, -30);
+    ctx.quadraticCurveTo(42, -8, 44 + Math.sin(t * 1.6) * 5, 26 + Math.sin(t * 1.6) * 6);
+    ctx.stroke();
+    // hairline under cap
+    ctx.fillStyle = '#0e0d10';
+    ctx.beginPath();
+    ctx.moveTo(-26, -20);
+    ctx.quadraticCurveTo(0, -32, 26, -20);
+    ctx.quadraticCurveTo(14, -22, 0, -18);
+    ctx.quadraticCurveTo(-14, -22, -26, -20);
+    ctx.fill();
+    // jade ornament on the cap
+    ctx.fillStyle = '#8cc7b5';
+    ctx.beginPath();
+    ctx.arc(0, -40, 5, 0, TAU);
+    ctx.fill();
+    // calm closed eyes, brows, nose, lips
+    ctx.strokeStyle = '#2a1d18';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-22, -9);
+    ctx.quadraticCurveTo(-14, -13, -6, -9);
+    ctx.moveTo(3, -9);
+    ctx.quadraticCurveTo(11, -13, 19, -8.6);
+    ctx.stroke();
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-21, -1);
+    ctx.quadraticCurveTo(-14, 3.4, -7, -1);
+    ctx.moveTo(3, -1);
+    ctx.quadraticCurveTo(9, 3, 16, -1.6);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(132,88,64,0.55)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-27, 4);
+    ctx.quadraticCurveTo(-31, 9.6, -26.6, 11.4);
+    ctx.stroke();
+    ctx.fillStyle = '#b7655c';
+    ctx.beginPath();
+    ctx.moveTo(-20, 17.4);
+    ctx.quadraticCurveTo(-14, 15.4, -8, 17);
+    ctx.quadraticCurveTo(-14, 21, -20, 17.4);
+    ctx.fill();
+    // rosy calm
+    ctx.fillStyle = 'rgba(220,130,110,0.22)';
+    ctx.beginPath();
+    ctx.ellipse(-12, 8, 9, 5, 0, 0, TAU);
+    ctx.fill();
+  } else {
+    // merchant heir: round cap with jade, plump face, thin moustache, sly smile
+    const capG = ctx.createLinearGradient(0, -64, 0, -20);
+    capG.addColorStop(0, '#5a3c7e');
+    capG.addColorStop(0.6, '#3d2758');
+    capG.addColorStop(1, '#241536');
+    ctx.fillStyle = capG;
+    ctx.beginPath();
+    ctx.arc(0, -28, 32, Math.PI, TAU);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#241536';
+    ctx.beginPath();
+    ctx.roundRect(-34, -32, 68, 12, 5);
+    ctx.fill();
+    ctx.fillStyle = C.goldBright;
+    ctx.beginPath();
+    ctx.roundRect(-34, -33, 68, 4, 2);
+    ctx.fill();
+    ctx.fillStyle = C.gold;
+    ctx.beginPath();
+    ctx.arc(0, -50, 7, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#8cc7b5';
+    ctx.beginPath();
+    ctx.arc(0, -50, 4, 0, TAU);
+    ctx.fill();
+    // hairline under the cap
+    ctx.fillStyle = '#0e0d10';
+    ctx.beginPath();
+    ctx.moveTo(-24, -20);
+    ctx.quadraticCurveTo(0, -30, 24, -20);
+    ctx.quadraticCurveTo(12, -21, 0, -17);
+    ctx.quadraticCurveTo(-12, -21, -24, -20);
+    ctx.fill();
+    // small sly eyes, brows, nose, moustache, smirk
+    ctx.strokeStyle = '#221610';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(-22, -10);
+    ctx.quadraticCurveTo(-14, -14, -6, -10);
+    ctx.moveTo(3, -10);
+    ctx.quadraticCurveTo(11, -14, 20, -9.6);
+    ctx.stroke();
+    ctx.strokeStyle = '#221712';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-22, -2);
+    ctx.quadraticCurveTo(-15, 1.6, -8, -2);
+    ctx.moveTo(2, -2);
+    ctx.quadraticCurveTo(8, 1.4, 15, -2.4);
+    ctx.stroke();
+    ctx.fillStyle = '#1a120f';
+    ctx.beginPath();
+    ctx.arc(-14, -1.4, 2, 0, TAU);
+    ctx.arc(8, -1.4, 1.8, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(132,84,58,0.6)';
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.moveTo(-27, 3.6);
+    ctx.quadraticCurveTo(-31, 9, -26.6, 11);
+    ctx.stroke();
+    // thin moustache
+    ctx.strokeStyle = '#1c120e';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-24, 16.6);
+    ctx.quadraticCurveTo(-14, 13.6, -2, 17.6);
+    ctx.quadraticCurveTo(-14, 19, -24, 22);
+    ctx.moveTo(-2, 17.6);
+    ctx.quadraticCurveTo(8, 13.6, 19, 16.6);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(104,42,38,0.7)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-16, 21.6);
+    ctx.quadraticCurveTo(-8, 23, 0, 21);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // rim light on the left silhouette
+  ctx.strokeStyle = 'rgba(255,236,190,0.68)';
+  ctx.lineWidth = 3.4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-42, -244 + breathe);
+  ctx.quadraticCurveTo(-72, -220, -70, -176);
+  ctx.moveTo(-46, -160);
+  ctx.bezierCurveTo(-70, -114, -94 - sway * 0.6, -56, -90 - sway, -8);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,236,190,0.5)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, -294 + breathe, 32, -2.3, -0.9);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** tiny local hex mixer for palette highlights */
+function mixHexLocal(a: string, b: string, k: number): string {
+  const pa = a.replace('#', '');
+  const pb = b.replace('#', '');
+  const na = parseInt(pa, 16);
+  const nb = parseInt(pb, 16);
+  const r = Math.round(((na >> 16) & 255) * (1 - k) + ((nb >> 16) & 255) * k);
+  const g = Math.round(((na >> 8) & 255) * (1 - k) + ((nb >> 8) & 255) * k);
+  const bl = Math.round((na & 255) * (1 - k) + (nb & 255) * k);
+  return `rgb(${r},${g},${bl})`;
 }
 
 function hourglass(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, t: number, drain: number, alpha = 1): void {
@@ -496,17 +1450,7 @@ export function drawWind(f: Frame, t: number): void {
         ctx.globalAlpha *= inB * (1 - smoothstep(0.62, 0.98, b));
         // haughty aura before the gust
         glow(ctx, 0, -190, 200, sc.color, 0.2 * (1 - b));
-        yangKang(ctx, 0, 0, sc.s, {
-          color: sc.color,
-          color2: sc.color2,
-          rim: '#fff2cf',
-          rimAlpha: 0.82,
-          fan: i % 2 === 0,
-          crown: true,
-          t,
-          phase: sc.ph,
-          flip: false,
-        });
+        scion(ctx, 0, 0, sc.s, i, t, 1);
         ctx.restore();
       }
       // wind peels golden flakes off each figure and carries them off

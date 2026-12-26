@@ -120,10 +120,10 @@ function gateSpectacle(ctx: CanvasRenderingContext2D, t: number): void {
   // gate tower tiers
   ctx.fillStyle = '#3a1514';
   ctx.fillRect(650, 588, 620, 150);
-  roof(ctx, 960, 592, 980, 160, '#2a0e10', { ridge: '#f1c476', tiles: true, curve: 0.36 });
+  roof(ctx, 960, 592, 980, 160, '#2a0e10', { ridge: '#5c2118', tiles: true, curve: 0.36 });
   ctx.fillStyle = '#431816';
   ctx.fillRect(740, 462, 440, 104);
-  roof(ctx, 960, 462, 720, 140, '#2f1011', { ridge: '#f4ca7c', tiles: true, curve: 0.38 });
+  roof(ctx, 960, 462, 720, 140, '#2f1011', { ridge: '#e6ba70', tiles: true, curve: 0.38 });
   // balcony deck
   ctx.fillStyle = '#e7b45c';
   ctx.beginPath();
@@ -282,43 +282,85 @@ export function peachTree(ctx: CanvasRenderingContext2D, x: number, y: number, s
   ctx.moveTo(-10, -8);
   ctx.bezierCurveTo(-48, -92, 28, -176, 8, -276);
   ctx.stroke();
-  // blossoms clusters
+  // delicate twigs inside the canopy
+  ctx.strokeStyle = '#4a392f';
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  for (const [ax, ay, bx, by, ex, ey] of [
+    [-60, -300, -130, -338, -196, -320], [40, -300, 96, -352, 150, -360], [120, -260, 180, -268, 232, -248],
+    [-20, -250, -76, -266, -120, -252], [10, -330, -20, -376, -52, -402], [160, -310, 206, -308, 250, -298],
+  ] as Array<[number, number, number, number, number, number]>) {
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.quadraticCurveTo(bx, by, ex, ey);
+    ctx.stroke();
+  }
+  // blossom clusters: faint lifting glow + many crisp five-petal blossoms with depth
   const clusters: Array<[number, number, number, number]> = [
-    [-208, -302, 114, 0], [-112, -336, 118, 1], [-32, -398, 96, 2], [74, -356, 120, 3], [178, -328, 104, 4], [272, -296, 92, 5],
-    [222, -232, 98, 6], [118, -246, 80, 7], [-130, -238, 86, 8], [-44, -294, 86, 9], [150, -398, 86, 10], [-188, -356, 78, 11],
+    [-198, -310, 108, 0], [-112, -340, 110, 1], [-32, -398, 88, 2], [78, -356, 112, 3], [178, -328, 98, 4], [262, -294, 86, 5],
+    [216, -236, 90, 6], [118, -252, 78, 7], [-130, -240, 82, 8], [-46, -298, 84, 9], [150, -394, 80, 10], [-168, -352, 72, 11],
   ];
   for (const [cx2, cy2, rr, id] of clusters) {
-    // soft mass
-    const g = ctx.createRadialGradient(cx2, cy2, rr * 0.1, cx2, cy2, rr);
-    g.addColorStop(0, 'rgba(252,221,213,0.6)');
-    g.addColorStop(0.52, 'rgba(242,176,171,0.42)');
+    const g = ctx.createRadialGradient(cx2, cy2, rr * 0.08, cx2, cy2, rr * 0.86);
+    g.addColorStop(0, 'rgba(250,214,206,0.3)');
+    g.addColorStop(0.55, 'rgba(238,168,166,0.14)');
     g.addColorStop(1, 'rgba(228,140,148,0)');
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.arc(cx2, cy2, rr, 0, TAU);
+    ctx.arc(cx2, cy2, rr * 0.86, 0, TAU);
     ctx.fill();
-    // individual five-petal blossoms
-    for (let k = 0; k < 13; k++) {
+    const count = 24;
+    for (let k = 0; k < count; k++) {
       const a = rand(seed + id * 3, k) * TAU;
-      const d = rand(seed + id * 5, k) * rr * 0.66;
+      const d = Math.sqrt(rand(seed + id * 5, k + 40)) * rr * 0.88;
       const fx = cx2 + Math.cos(a) * d;
-      const fy = cy2 + Math.sin(a) * d * 0.72;
-      const fr = 9 + rand(seed + id * 7, k) * 9;
+      const fy = cy2 + Math.sin(a) * d * 0.7;
+      const fr = 8 + rand(seed + id * 7, k + 7) * 9;
       const rot = rand(seed + id * 11, k) * TAU + Math.sin(t * 0.8 + k + id) * 0.08;
+      const depth = clamp(0.5 + Math.sin(a) * 0.22 + (rand(seed + id * 13, k) - 0.5) * 0.5);
       ctx.save();
       ctx.translate(fx, fy);
       ctx.rotate(rot);
-      for (let p = 0; p < 5; p++) {
-        const pa = (p / 5) * TAU;
-        ctx.fillStyle = (k + p) % 3 === 0 ? '#fde7e0' : (k + p) % 3 === 1 ? '#f8c5be' : '#f3a8a5';
+      // soft shadow leaf behind some blossoms for depth
+      if (k % 4 === 0) {
+        ctx.fillStyle = 'rgba(112,42,62,0.32)';
         ctx.beginPath();
-        ctx.ellipse(Math.cos(pa) * fr * 0.62, Math.sin(pa) * fr * 0.62, fr * 0.66, fr * 0.42, pa, 0, TAU);
+        ctx.ellipse(fr * 0.2, fr * 0.3, fr * 1.08, fr * 0.5, 0.7, 0, TAU);
         ctx.fill();
       }
-      ctx.fillStyle = '#ffe6a8';
+      if (k % 7 === 3) {
+        // a small plum leaf
+        ctx.fillStyle = 'rgba(96,128,104,0.78)';
+        ctx.beginPath();
+        ctx.ellipse(fr * 0.9, fr * 0.3, fr * 0.9, fr * 0.34, 0.5, 0, TAU);
+        ctx.fill();
+      }
+      const cols = depth > 0.62 ? ['#fdeae4', '#f9cfc8', '#f4b3af'] : depth > 0.35 ? ['#fbdad4', '#f4b8b3', '#ea9da0'] : ['#f6c7c2', '#eb9fa3', '#d77e8c'];
+      for (let p = 0; p < 5; p++) {
+        const pa = (p / 5) * TAU;
+        ctx.fillStyle = cols[(k + p) % 3];
+        ctx.beginPath();
+        ctx.ellipse(Math.cos(pa) * fr * 0.62, Math.sin(pa) * fr * 0.62, fr * 0.68, fr * 0.44, pa, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.3)';
+        ctx.beginPath();
+        ctx.ellipse(Math.cos(pa) * fr * 0.8 - fr * 0.1, Math.sin(pa) * fr * 0.8 - fr * 0.08, fr * 0.26, fr * 0.13, pa, 0, TAU);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#d95a66';
       ctx.beginPath();
-      ctx.arc(0, 0, fr * 0.25, 0, TAU);
+      ctx.arc(0, 0, fr * 0.2, 0, TAU);
       ctx.fill();
+      ctx.strokeStyle = '#ffe4a6';
+      ctx.lineWidth = Math.max(1.2, fr * 0.08);
+      ctx.lineCap = 'round';
+      for (let s2 = 0; s2 < 5; s2++) {
+        const sa = (s2 / 5) * TAU + 0.3;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(sa) * fr * 0.42, Math.sin(sa) * fr * 0.42);
+        ctx.stroke();
+      }
       ctx.restore();
     }
   }
@@ -336,7 +378,7 @@ export function peachTree(ctx: CanvasRenderingContext2D, x: number, y: number, s
     for (let k = 0; k < 4; k++) {
       const bx = sx + (k % 2 ? 9 : -4) + sway * (k / 4);
       const by = sy + 34 + k * 38;
-      glow(ctx, bx, by, 22, '#ffc7bf', 0.32);
+      glow(ctx, bx, by, 20, '#ffc7bf', 0.18);
       for (let p = 0; p < 5; p++) {
         const pa = (p / 5) * TAU + k;
         ctx.fillStyle = p % 2 ? '#fbe0d9' : '#f4b3ae';
